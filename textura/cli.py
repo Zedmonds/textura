@@ -1,5 +1,6 @@
 import json
 import os
+import asyncio
 from pathlib import Path
 
 import click
@@ -146,7 +147,7 @@ def ingest(workspace: str, source: str):
                 continue
             click.echo(f"  - Extracted {len(text_chunks)} chunk(s).")
 
-            embeddings = embedder.generate_embeddings(text_chunks)
+            embeddings = asyncio.run(embedder.generate_embeddings(text_chunks))
             if not embeddings or len(embeddings) != len(text_chunks):
                 click.echo(
                     f"Error generating embeddings for {file_path.name}. Skipping."
