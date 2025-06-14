@@ -114,5 +114,3 @@ def test_cluster_command_updates_docs_jsonl():
                 f"Mismatch for doc ID {doc['id']}: docs.jsonl cluster_id {doc['cluster_id']} vs cluster_map {cluster_map_data[embedding_idx_str]}"
 
         print(f"Test test_cluster_command_updates_docs_jsonl PASSED in {tmpdir}")
-
-```
