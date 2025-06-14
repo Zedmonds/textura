@@ -126,6 +126,53 @@ class VaultWriter:
         # print(f"Mystery written to: {file_path}")
         return file_path, mystery_id
 
+    def update_note_metadata(self, note_path: Path, metadata_update: dict[str, Any]):
+        """
+        Updates the metadata comment in a Markdown note file.
+
+        Args:
+            note_path: Path to the Markdown file.
+            metadata_update: Dictionary of metadata to add or update.
+        """
+        if not note_path.exists():
+            print(f"Error: Note file not found at {note_path}")
+            return
+
+        try:
+            content = note_path.read_text(encoding="utf-8")
+        except IOError as e:
+            print(f"Error reading note file {note_path}: {e}")
+            return
+
+        metadata_comment_regex = r"<!-- TEXTURA:_v1 (.*?) -->"
+        match = re.search(metadata_comment_regex, content, re.DOTALL)
+
+        current_metadata = {}
+        if match:
+            metadata_json_string = match.group(1)
+            try:
+                current_metadata = json.loads(metadata_json_string)
+            except json.JSONDecodeError as e:
+                print(f"Warning: Could not parse existing metadata in {note_path}: {e}. Proceeding with new metadata.")
+
+        # Merge existing metadata with new updates, updates take precedence
+        updated_metadata = {**current_metadata, **metadata_update}
+
+        new_metadata_comment = generate_metadata_comment(updated_metadata)
+
+        if match:
+            # Replace existing comment
+            updated_content = content.replace(match.group(0), new_metadata_comment)
+        else:
+            # Append new comment at the end of the file
+            updated_content = content.rstrip() + f"\n\n{new_metadata_comment}\n"
+
+        try:
+            note_path.write_text(updated_content, encoding="utf-8")
+            # print(f"Metadata updated for note: {note_path}")
+        except IOError as e:
+            print(f"Error writing updated note file {note_path}: {e}")
+
 
 if __name__ == "__main__":
     # Example Usage
