@@ -22,7 +22,7 @@ class TimelineBuilder:
 
         self.timelines_path.mkdir(parents=True, exist_ok=True)
 
-    def _parse_timestamp(self, timestamp_str: str) -> tuple[int, int] | None:
+    def _parse_timestamp(self, timestamp_str: str) -> tuple[int, int | None] | None:
         """
         Attempts to parse a timestamp string to extract year and month.
         Focuses on "YYYY-MM-DD", "YYYY-MM", "YYYY".
@@ -41,9 +41,8 @@ class TimelineBuilder:
                 return int(match_yyyy_mm.group(1)), int(match_yyyy_mm.group(2))
             match_yyyy = re.match(r"(\d{4})", timestamp_str)
             if match_yyyy:
-                return int(
-                    match_yyyy.group(1)
-                ), 1  # Default to January if only year found
+                # Only a year was found; return month as None
+                return int(match_yyyy.group(1)), None
             return None
 
     def build_timelines(self):
@@ -56,9 +55,9 @@ class TimelineBuilder:
             )
             return
 
-        # Group events by year, then by month
-        # Dict[year, Dict[month, List[EventV1]]]
-        grouped_events: dict[int, dict[int, list[EventV1]]] = defaultdict(
+        # Group events by year, then by month (month may be None for year-only timestamps)
+        # Dict[year, Dict[Optional[int], List[EventV1]]]
+        grouped_events: dict[int, dict[int | None, list[EventV1]]] = defaultdict(
             lambda: defaultdict(list)
         )
 
@@ -84,7 +83,7 @@ class TimelineBuilder:
 
             year_content = f"# Timeline: {year}\n\n"
             year_content += "## Months\n"
-            for month in sorted(monthly_events_dict.keys()):
+            for month in sorted(m for m in monthly_events_dict.keys() if m is not None):
                 year_content += f"- [[{year}-{month:02d}]]\n"
             year_content += f"\n{year_metadata_comment}\n"
 
@@ -93,8 +92,10 @@ class TimelineBuilder:
                 f.write(year_content)
             # print(f"Yearly timeline written: {year_file_path}")
 
-            # Create monthly notes for this year
+            # Create monthly notes for this year when month is available
             for month, events_in_month in sorted(monthly_events_dict.items()):
+                if month is None:
+                    continue
                 month_file_id = f"timeline_{year}-{month:02d}"
                 month_metadata = {
                     "id": month_file_id,
