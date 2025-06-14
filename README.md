@@ -89,15 +89,38 @@ The `requirements.txt` file includes `httpx` for making requests to remote embed
     textura ingest --workspace ./my_textura_project --source /path/to/your/documents
     ```
 
-3.  **Weave Your Knowledge Garden:**
-    This is the core step. Textura will process the indexed documents, extract entities, events, mysteries, and generate the narrative. The output will be in `./my_textura_project/vault/`.
+3.  **Extract Structured Data:**
+    Run the extraction pass to create `extractions.jsonl` from the ingested chunks. This step uses your configured LLM to identify events and mysteries.
+
+    ```bash
+    textura extract --workspace ./my_textura_project
+    ```
+
+4.  **Weave Your Knowledge Garden:**
+    This is the core step. Textura reads `extractions.jsonl`, writes notes to the vault, and builds timelines. The output will be in `./my_textura_project/vault/`.
 
     ```bash
     textura weave --workspace ./my_textura_project
     ```
 
-4.  **Explore in Obsidian:**
+5.  **Explore in Obsidian:**
     Open the `./my_textura_project/vault/` folder as a new vault in Obsidian!
+
+## How to Weave
+
+The weave pipeline is split into three explicit CLI commands. After ingesting
+your source files you must run `textura extract` to produce structured
+`extractions.jsonl`. The `textura weave` command then reads those extractions,
+writes Markdown notes to the vault, and builds the timeline view. A minimal
+session looks like:
+
+```bash
+export TEXTURA_VECTOR_BACKEND=faiss  # optional, defaults to milvus
+textura init --workspace ./my_textura_project
+textura ingest --workspace ./my_textura_project --source ./docs
+textura extract --workspace ./my_textura_project
+textura weave --workspace ./my_textura_project --stats
+```
 
 **Development Note:** Textura now uses LlamaIndex for document parsing and
 Milvus as the default vector store. Gemini remains the primary LLM interface.
