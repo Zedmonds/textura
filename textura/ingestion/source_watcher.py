@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,30 +14,40 @@ class SourceWatcher:
         self.source_dir = Path(source_dir)
         self.workspace_path = Path(workspace_path)
         self.manifest_path = self.workspace_path / "manifest.json"
-        self.ingested_files: set[str] = self._load_manifest()
+        self.ingested_files: dict[str, str] = self._load_manifest()
 
-    def _load_manifest(self) -> set[str]:
-        """Loads the set of ingested file paths from manifest.json."""
+    def _load_manifest(self) -> dict[str, str]:
+        """Loads the mapping of ingested file paths to their hashes."""
         if self.manifest_path.exists():
             with open(self.manifest_path) as f:
                 try:
                     data = json.load(f)
-                    return set(data.get("ingested_files", []))
+                    return data.get("ingested_files", {})
                 except json.JSONDecodeError:
                     # Handle empty or invalid manifest
-                    return set()
+                    return {}
         else:
             # Create an empty manifest if it doesn't exist
             with open(self.manifest_path, "w") as f:
-                json.dump({"ingested_files": []}, f)
-            return set()
+                json.dump({"ingested_files": {}}, f)
+            return {}
 
     def _save_manifest(self):
-        """Saves the current set of ingested file paths to manifest.json."""
+        """Saves the current ingested file path -> hash mapping."""
         with open(self.manifest_path, "w") as f:
             json.dump(
-                {"ingested_files": sorted(list(self.ingested_files))}, f, indent=4
+                {"ingested_files": self.ingested_files},
+                f,
+                indent=4,
             )
+
+    def _file_hash(self, file_path: Path) -> str:
+        """Returns the SHA256 hash of a file's contents."""
+        hasher = hashlib.sha256()
+        with open(file_path, "rb") as f:
+            for chunk in iter(lambda: f.read(8192), b""):
+                hasher.update(chunk)
+        return hasher.hexdigest()
 
     def get_new_files(self) -> list[Path]:
         """
@@ -46,16 +57,16 @@ class SourceWatcher:
         new_files: list[Path] = []
         if not self.source_dir.is_dir():
             print(
-                f"Error: Source directory '{self.source_dir}' not found or is not a directory."
+                f"Error: Source directory '{self.source_dir}' not found or is not a directory.",
             )
             return new_files
 
-        for filepath in self.source_dir.rglob("*"):  # Recursively find all files
+        for filepath in self.source_dir.rglob("*"):
             if filepath.is_file():
-                # Store relative path from source_dir to ensure consistency
                 relative_filepath_str = str(filepath.relative_to(self.source_dir))
-                if relative_filepath_str not in self.ingested_files:
-                    new_files.append(filepath.resolve())  # Return absolute path
+                current_hash = self._file_hash(filepath)
+                if self.ingested_files.get(relative_filepath_str) != current_hash:
+                    new_files.append(filepath.resolve())
         return new_files
 
     def mark_as_ingested(self, file_path: Path):
@@ -69,7 +80,7 @@ class SourceWatcher:
         else:
             relative_filepath_str = str(file_path.relative_to(self.source_dir))
 
-        self.ingested_files.add(relative_filepath_str)
+        self.ingested_files[relative_filepath_str] = self._file_hash(file_path)
         self._save_manifest()
 
     def get_ingested_files_count(self) -> int:
@@ -92,7 +103,7 @@ if __name__ == "__main__":
     (test_source / "subdir" / "file3.txt").write_text("Content of file3")
 
     watcher = SourceWatcher(
-        source_dir=str(test_source), workspace_path=str(test_workspace)
+        source_dir=str(test_source), workspace_path=str(test_workspace),
     )
 
     print("Initial check for new files:")
