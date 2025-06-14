@@ -272,8 +272,25 @@ class MilvusVectorStoreWrapper:
         return str(engine.query(question))
 
     def save(self) -> None:
-        # Milvus persists automatically; placeholder for compatibility
-        pass
+        """Persist the collection if supported.
+
+        Milvus handles persistence server side, so this method is only a
+        compatibility shim.  If the underlying store exposes a ``flush``
+        method we call it, otherwise a ``NotImplementedError`` is raised so
+        callers know persistence isn't available in this environment.
+        """
+        flush = getattr(self._store, "flush", None)
+        if callable(flush):  # pragma: no cover - depends on pymilvus version
+            try:
+                flush()
+            except Exception as exc:  # pragma: no cover - optional backend
+                raise NotImplementedError(
+                    "Milvus persistence failed; ensure a running Milvus server"
+                ) from exc
+        else:
+            raise NotImplementedError(
+                "Milvus persistence not implemented in this environment"
+            )
 
     def delete_by_doc_id(self, doc_id: int) -> None:
         """Delete a document by ID from the Milvus collection if supported."""
@@ -284,9 +301,15 @@ class MilvusVectorStoreWrapper:
             pass
 
     def delete_by_source_file(self, source_file: str) -> None:
-        """Placeholder to mirror FAISS API for purge functionality."""
-        # Actual implementation would filter by metadata in Milvus
-        pass
+        """Delete all documents originating from ``source_file``.
+
+        This feature requires filtering the Milvus collection by metadata which
+        isn't currently implemented.  Callers should switch to the FAISS backend
+        if they need per-file deletion.
+        """
+        raise NotImplementedError(
+            "delete_by_source_file is not implemented for the Milvus backend"
+        )
 
 
 def get_vector_store(workspace_path: str, **kwargs) -> FAISSVectorStore | MilvusVectorStoreWrapper:
