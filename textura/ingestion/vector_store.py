@@ -114,15 +114,19 @@ class FAISSVectorStore:
             f"Added {len(embeddings)} embeddings. Index size: {self.index.ntotal}. Documents count: {len(self.documents)}"
         )
 
-    def save(self):
-        """Saves the FAISS index and document metadata to disk."""
+    def save_index(self):
+        """Saves the FAISS index to disk."""
         if self.index is not None:
             try:
                 faiss.write_index(self.index, str(self.index_file))
                 print(f"FAISS index saved to {self.index_file}")
             except Exception as e:
                 print(f"Error saving FAISS index: {e}")
+        else:
+            print("No FAISS index to save.")
 
+    def save_documents(self):
+        """Saves the document metadata to disk."""
         try:
             with open(self.docs_file, "w") as f:
                 for doc in self.documents:
@@ -130,6 +134,32 @@ class FAISSVectorStore:
             print(f"Document metadata saved to {self.docs_file}")
         except Exception as e:
             print(f"Error saving document metadata: {e}")
+
+    def save(self):
+        """Saves the FAISS index and document metadata to disk."""
+        self.save_index()
+        self.save_documents()
+
+    def update_metadata(self, doc_id: int, metadata_update: dict):
+        """
+        Updates the metadata of a specific document.
+
+        Args:
+            doc_id: The ID of the document to update.
+            metadata_update: A dictionary containing the metadata keys and values to update.
+        """
+        doc_found = False
+        for doc in self.documents:
+            if doc.get("id") == doc_id:
+                doc.update(metadata_update)
+                doc_found = True
+                break
+
+        if doc_found:
+            self.save_documents()
+            print(f"Metadata updated for document ID {doc_id} and changes saved.")
+        else:
+            print(f"Document with ID {doc_id} not found. No metadata updated.")
 
     def search(self, query_embedding: np.ndarray, k: int = 5) -> list[dict[str, Any]]:
         """

@@ -236,6 +236,47 @@ def cluster(workspace: str, linkage: str, distance_threshold: float | None, n_cl
         json.dump(cluster_map, f)
     click.echo(f"Cluster map saved to {cluster_map_path}")
 
+    # Update docs.jsonl with cluster_id for each document
+    if vector_store.documents and agent.labels_ is not None:
+        if len(agent.labels_) == vector_store.index.ntotal:
+            updated_doc_count = 0
+            for doc in vector_store.documents:
+                doc_id = doc.get("id")
+                embedding_index = doc.get("embedding_index")
+
+                if doc_id is None or embedding_index is None:
+                    click.echo(
+                        f"Warning: Document with data {doc} is missing 'id' or 'embedding_index'. Skipping metadata update.",
+                        err=True,
+                    )
+                    continue
+
+                if 0 <= embedding_index < len(agent.labels_):
+                    cluster_id = int(agent.labels_[embedding_index])
+                    vector_store.update_metadata(
+                        doc_id=doc_id, metadata_update={"cluster_id": cluster_id}
+                    )
+                    updated_doc_count += 1
+                else:
+                    click.echo(
+                        f"Warning: Embedding index {embedding_index} for doc ID {doc_id} is out of bounds for cluster labels. Skipping.",
+                        err=True,
+                    )
+            if updated_doc_count > 0:
+                click.echo(f"Successfully updated metadata for {updated_doc_count} documents in docs.jsonl with their cluster IDs.")
+            else:
+                click.echo("No documents were updated with cluster IDs. Check warnings if any.")
+        else:
+            click.echo(
+                "Warning: Number of cluster labels does not match the number of embeddings in the index. Cannot update docs.jsonl.",
+                err=True,
+            )
+    else:
+        click.echo(
+            "Warning: No documents loaded or no cluster labels generated. Cannot update docs.jsonl.",
+            err=True,
+        )
+
     if stats:
         sizes = [len(v) for v in clusters.values()]
         click.echo(f"Clusters: {len(clusters)}")
