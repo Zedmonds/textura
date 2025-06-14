@@ -13,7 +13,11 @@ from textura.extraction.models import (  # Added EventV1, MysteryV1
 from textura.ingestion.chunker import Chunker
 from textura.ingestion.embedder import Embedder
 from textura.ingestion.source_watcher import SourceWatcher
-from textura.ingestion.vector_store import FAISSVectorStore, MilvusVectorStoreWrapper
+from textura.ingestion.vector_store import (
+    FAISSVectorStore,
+    MilvusVectorStoreWrapper,
+    get_vector_store,
+)
 from textura.agents.cluster_agent import ClusterAgent
 from textura.logging.metacog import Metacog
 from textura.logging.stats_collector import StatsCollector
@@ -130,11 +134,8 @@ def ingest(workspace: str, source: str):
 
         chunker = Chunker()
         embedder = Embedder()
+        vector_store = get_vector_store(workspace_path=str(workspace_path))
         backend = os.getenv("TEXTURA_VECTOR_BACKEND", "milvus").lower()
-        if backend == "faiss":
-            vector_store = FAISSVectorStore(workspace_path=str(workspace_path))
-        else:
-            vector_store = MilvusVectorStoreWrapper()
 
         processed_files_count = 0
         for file_path in files_to_process:
@@ -157,6 +158,7 @@ def ingest(workspace: str, source: str):
             relative_path_for_doc_store = str(
                 file_path.relative_to(source_dir_for_watcher)
             )
+            vector_store.delete_by_source_file(relative_path_for_doc_store)
             if backend == "faiss":
                 vector_store.add_embeddings(
                     text_chunks, embeddings, source_file=relative_path_for_doc_store

@@ -1,11 +1,17 @@
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 import faiss
 import numpy as np
-from llama_index.core import Document, VectorStoreIndex
-from llama_index.vector_stores.milvus import MilvusVectorStore as LlamaMilvusStore
+try:  # Optional dependency
+    from llama_index.core import Document, VectorStoreIndex
+    from llama_index.vector_stores.milvus import (
+        MilvusVectorStore as LlamaMilvusStore,
+    )
+except Exception:  # pragma: no cover - optional
+    Document = VectorStoreIndex = LlamaMilvusStore = None
 
 
 class FAISSVectorStore:
@@ -140,6 +146,42 @@ class FAISSVectorStore:
         self.save_index()
         self.save_documents()
 
+    def delete_by_doc_id(self, doc_id: int) -> None:
+        """Remove a document and its embedding by document ID."""
+        if self.index is None:
+            return
+
+        doc_to_delete = next((d for d in self.documents if d.get("id") == doc_id), None)
+        if doc_to_delete is None:
+            return
+
+        del_index = doc_to_delete.get("embedding_index")
+        embeddings = [
+            self.index.reconstruct(i)
+            for i in range(self.index.ntotal)
+            if i != del_index
+        ]
+
+        self.documents = [d for d in self.documents if d.get("id") != doc_id]
+        self._next_doc_id = len(self.documents)
+
+        if embeddings:
+            dimension = embeddings[0].shape[0]
+            self.index = faiss.IndexFlatL2(dimension)
+            self.index.add(np.array(embeddings, dtype=np.float32))
+            for i, doc in enumerate(self.documents):
+                doc["embedding_index"] = i
+        else:
+            self.index = None
+
+        self.save()
+
+    def delete_by_source_file(self, source_file: str) -> None:
+        """Remove all documents belonging to a given source file."""
+        doc_ids = [d["id"] for d in self.documents if d.get("source_file") == source_file]
+        for did in doc_ids:
+            self.delete_by_doc_id(did)
+
     def update_metadata(self, doc_id: int, metadata_update: dict):
         """
         Updates the metadata of a specific document.
@@ -212,9 +254,9 @@ class MilvusVectorStoreWrapper:
         host: str = "localhost",
         port: str = "19530",
     ) -> None:
-        self._store = LlamaMilvusStore(
-            collection_name=collection_name, host=host, port=port
-        )
+        if LlamaMilvusStore is None:
+            raise ImportError("Milvus dependencies are not installed")
+        self._store = LlamaMilvusStore(collection_name=collection_name, host=host, port=port)
         self._index = VectorStoreIndex.from_vector_store(self._store)
         self.index_dir = Path(collection_name)
 
@@ -232,6 +274,27 @@ class MilvusVectorStoreWrapper:
     def save(self) -> None:
         # Milvus persists automatically; placeholder for compatibility
         pass
+
+    def delete_by_doc_id(self, doc_id: int) -> None:
+        """Delete a document by ID from the Milvus collection if supported."""
+        try:
+            self._store.delete(doc_id)
+        except Exception:
+            # If delete is unsupported or the backend is unavailable, ignore
+            pass
+
+    def delete_by_source_file(self, source_file: str) -> None:
+        """Placeholder to mirror FAISS API for purge functionality."""
+        # Actual implementation would filter by metadata in Milvus
+        pass
+
+
+def get_vector_store(workspace_path: str, **kwargs) -> FAISSVectorStore | MilvusVectorStoreWrapper:
+    """Return a vector store instance based on ``TEXTURA_VECTOR_BACKEND``."""
+    backend = os.getenv("TEXTURA_VECTOR_BACKEND", "milvus").lower()
+    if backend == "faiss":
+        return FAISSVectorStore(workspace_path=workspace_path, **kwargs)
+    return MilvusVectorStoreWrapper(**kwargs)
 
 
 if __name__ == "__main__":
