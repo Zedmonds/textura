@@ -118,6 +118,9 @@ def test_cli_e2e_ingest_extract_weave(
     assert "Wrote 1 items to the vault" in result_weave.output  # 1 event
     assert "Building timelines from 1 events" in result_weave.output
     assert "Textura Run Stats" in result_weave.output
+    assert "Mysteries Written: 0" in result_weave.output
+    assert "Notes Created: 1" in result_weave.output
+    assert "Conflicts: 0" in result_weave.output
 
     # Verify vault and timeline file creation (basic checks)
     event_notes_path = test_workspace / "vault" / "notes" / "events"
