@@ -108,12 +108,11 @@ def ingest(workspace: str, source: str):
         )
 
         if source_path.is_file():
-            relative_file_path_str = str(
-                source_path.relative_to(source_dir_for_watcher)
-            )
-            if relative_file_path_str in watcher.ingested_files:
+            relative_file_path_str = str(source_path.relative_to(source_dir_for_watcher))
+            current_hash = watcher._file_hash(source_path)
+            if watcher.ingested_files.get(relative_file_path_str) == current_hash:
                 click.echo(
-                    f"File '{source_path.name}' has already been ingested. Skipping."
+                    f"File '{source_path.name}' has already been ingested and is unchanged. Skipping."
                 )
                 files_to_process = []
             else:
