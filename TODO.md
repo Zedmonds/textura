@@ -8,6 +8,8 @@ This version is structured like a Kanban board, directly reflects the PoC/MVP sp
 
 This document tracks the development progress for Textura, from the initial Proof-of-Concept to the v1.0 release. It is a living document that will be updated as tasks are completed and new priorities emerge.
 
+Key settings are controlled through environment variables. Examples include `TEXTURA_VECTOR_BACKEND` to choose between `milvus` or `faiss`, `TEXTURA_EMBEDDER_PROVIDER` for embedding, and `TEXTURA_LLM_MODEL` for the language model. See the README for the full list.
+
 ## 🎯 Sprint 0 Goal: The Proof-of-Concept (PoC)
 
 The goal of this initial sprint is to achieve a **"zero-to-one" proof of concept**: turning a small folder of documents into a minimally viable, linked Obsidian vault. This sprint focuses on validating the core end-to-end pipeline.
@@ -20,6 +22,7 @@ A successful PoC means we can run a single script on a sample folder and produce
 - At least three `_Mysteries/` notes are created with backlinks to their source context.
 - `_Meta/log.jsonl` is created and contains ≥ 10 structured log entries.
 - The resulting vault opens in Obsidian without broken links.
+- The CLI pipeline (`init` → `ingest` → `extract` → `weave`) completes without errors and produces the expected vault.
 - The CI pipeline is green on the `main` branch.
 
 ---
@@ -56,9 +59,9 @@ A successful PoC means we can run a single script on a sample folder and produce
     -   `[SUBTASK]` Add `.editorconfig` and `.gitignore`.
     -   `[SUBTASK]` Set up `pyproject.toml` with `ruff` and `mypy` configurations.
     -   `[SUBTASK]` Create `LICENSE` (MIT) and `CONTRIBUTING.md` files.
-*   **[FEATURE] Implement CLI Skeleton (`init`, `ingest`, `weave`) (#2):**
+*   **[FEATURE] Implement CLI Skeleton (`init`, `ingest`, `extract`, `weave`) (#2):**
     -   `[SUBTASK]` Use `click` or `argparse` to create the main `textura` entry point.
-    -   `[SUBTASK]` Define the `init`, `ingest`, and `weave` commands with their core arguments (`--workspace`, `--source`).
+    -   `[SUBTASK]` Define the `init`, `ingest`, `extract`, and `weave` commands with their core arguments (`--workspace`, `--source`).
     -   `[SUBTASK]` Implement the `init` command to create the `textura_workspace/` directory structure.
 *   **[FEATURE] Implement Core Ingestion Pipeline (`ingest` command) (#3):**
     -   `[SUBTASK]` Implement `Source Watcher` to read files and check against `manifest.json`.
