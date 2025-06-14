@@ -9,7 +9,7 @@ class StatsCollector:
         self.log_file = Path(workspace_path) / "logs" / log_filename
 
     def collect(self) -> dict[str, int]:
-        stats = {"log_entries": 0, "extractions": 0, "errors": 0}
+        stats = {"log_entries": 0, "extractions": 0, "errors": 0, "conflicts": 0}
         if not self.log_file.exists():
             return stats
         with open(self.log_file, encoding="utf-8") as f:
@@ -22,8 +22,14 @@ class StatsCollector:
                 except json.JSONDecodeError:
                     stats["errors"] += 1
                     continue
+
                 stats["extractions"] += len(entry.get("validated_extractions", []))
                 stats["errors"] += len(entry.get("errors", []))
+
+                stats["conflicts"] += len(entry.get("conflicts", []))
+
+                if "reconciliation_conflict" in json.dumps(entry):
+                    stats["conflicts"] += 1
         return stats
 
     def format_summary(self, stats: dict[str, int]) -> str:
@@ -32,5 +38,6 @@ class StatsCollector:
             f"Log Entries: {stats['log_entries']}",
             f"Validated Extractions: {stats['extractions']}",
             f"Errors: {stats['errors']}",
+            f"Conflicts: {stats.get('conflicts', 0)}",
         ]
         return "\n".join(lines)

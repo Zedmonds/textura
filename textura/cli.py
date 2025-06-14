@@ -502,7 +502,12 @@ def weave(workspace: str, stats: bool):  # Renamed pipeline arg
 
         if stats:
             collector = StatsCollector(workspace_path=str(workspace_path))
-            summary = collector.format_summary(collector.collect())
+            run_stats = collector.collect()
+            summary = collector.format_summary(run_stats)
+            summary += (
+                f"\nMysteries Written: {len(all_mysteries)}"
+                f"\nNotes Created: {written_to_vault_count}"
+            )
             click.echo(summary)
 
         click.echo("\nWeave process finished.")
