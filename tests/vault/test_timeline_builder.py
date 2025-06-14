@@ -61,3 +61,28 @@ def test_timeline_builder_creates_links(test_workspace: Path):
 
     month_content_2025 = month_2025_01.read_text()
     assert f"[[../../notes/events/{events[2].file_id}" in month_content_2025
+
+
+def test_year_only_timestamp_creates_year_note_only(test_workspace: Path) -> None:
+    """Events with only a year should produce only yearly notes."""
+    writer = VaultWriter(workspace_path=str(test_workspace))
+
+    event = EventV1(
+        timestamp="1999",
+        description="Y2K buildup",
+        source_file="src.txt",
+        chunk_id="c1",
+    )
+    _, file_id = writer.write_event(event)
+    event.file_id = file_id
+
+    builder = TimelineBuilder(workspace_path=str(test_workspace), events=[event])
+    builder.build_timelines()
+
+    timelines_path = test_workspace / "vault" / "timelines"
+    year_note = timelines_path / "1999.md"
+    month_note = timelines_path / "1999-01.md"
+
+    assert year_note.exists()
+    assert not month_note.exists()
+    assert "[[1999-" not in year_note.read_text()
