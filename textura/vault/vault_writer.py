@@ -62,9 +62,15 @@ class VaultWriter:
             A tuple of (Path to the created Markdown file, generated_event_id).
 
         """
-        event_id = (
-            f"event_{slugify(event.description)}_{self._generate_unique_id()[:8]}"
-        )
+        slug = slugify(event.description)
+        base_id = f"event_{slug}"
+        event_id = base_id
+        counter = 1
+        file_path = self.events_path / f"{event_id}.md"
+        while file_path.exists():
+            event_id = f"{base_id}_{counter}"
+            file_path = self.events_path / f"{event_id}.md"
+            counter += 1
 
         metadata = {
             "id": event_id,  # Use the generated filename ID as the unique ID
@@ -99,9 +105,15 @@ class VaultWriter:
             A tuple of (Path to the created Markdown file, generated_mystery_id).
 
         """
-        mystery_id = (
-            f"mystery_{slugify(mystery.question)}_{self._generate_unique_id()[:8]}"
-        )
+        slug = slugify(mystery.question)
+        base_id = f"mystery_{slug}"
+        mystery_id = base_id
+        counter = 1
+        file_path = self.mysteries_path / f"{mystery_id}.md"
+        while file_path.exists():
+            mystery_id = f"{base_id}_{counter}"
+            file_path = self.mysteries_path / f"{mystery_id}.md"
+            counter += 1
 
         metadata = {
             "id": mystery_id,
