@@ -122,8 +122,10 @@ textura extract --workspace ./my_textura_project
 textura weave --workspace ./my_textura_project --stats
 ```
 
-**Development Note:** Textura now uses LlamaIndex for document parsing and
-Milvus as the default vector store. Gemini remains the primary LLM interface.
+**Development Note:** Textura now uses LlamaIndex for document parsing. Milvus
+is the default vector store, but using it is optional. Set
+`TEXTURA_VECTOR_BACKEND=faiss` to rely on a lightweight local store. Gemini
+remains the primary LLM interface.
 
 ---
 
@@ -141,6 +143,9 @@ Textura uses environment variables for configuration.
 | `TEXTURA_VECTOR_BACKEND` | `milvus` | The vector store backend (`milvus` or `faiss`). |
 | `TEXTURA_CHUNK_SIZE` | `1024` | Max token count for text chunks. |
 | `TEXTURA_CHUNK_OVERLAP` | `128` | Overlap in tokens between chunks. |
+
+Milvus itself is optional. If you don't have a running Milvus server, set
+`TEXTURA_VECTOR_BACKEND=faiss` to use a purely local FAISS store instead.
 
 ---
 

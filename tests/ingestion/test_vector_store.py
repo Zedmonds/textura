@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+import pytest
+
 import numpy as np
 
 from textura.ingestion.vector_store import (
@@ -32,3 +34,17 @@ def test_faiss_delete_by_doc_id(tmp_path: Path):
 
     assert store.index.ntotal == 1
     assert all(doc["id"] != delete_id for doc in store.documents)
+
+
+def test_milvus_methods_raise_or_importerror(tmp_path: Path):
+    os.environ["TEXTURA_VECTOR_BACKEND"] = "milvus"
+    try:
+        vs = get_vector_store(workspace_path=str(tmp_path))
+    except ImportError:
+        pytest.skip("Milvus dependencies are not installed")
+
+    assert isinstance(vs, MilvusVectorStoreWrapper)
+    with pytest.raises(NotImplementedError):
+        vs.save()
+    with pytest.raises(NotImplementedError):
+        vs.delete_by_source_file("file.txt")
