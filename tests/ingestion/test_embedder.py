@@ -1,15 +1,16 @@
-import unittest
 import asyncio
-import numpy as np
 import os
-import httpx  # For httpx.HTTPStatusError and httpx.RequestError
+import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx  # For httpx.HTTPStatusError and httpx.RequestError
+import numpy as np
+
 from textura.ingestion.embedder import (
+    SENTENCE_TRANSFORMER_AVAILABLE,
     LocalEmbedder,
     RemoteEmbedder,
     get_embedder,
-    SENTENCE_TRANSFORMER_AVAILABLE,
 )
 
 # Suppress most logging output during tests, enable for debugging if necessary
@@ -23,9 +24,7 @@ class TestLocalEmbedder(unittest.TestCase):
         self.sentence_transformer_patcher = patch(
             "textura.ingestion.embedder.SentenceTransformer"
         )
-        self.mock_sentence_transformer_class = (
-            self.sentence_transformer_patcher.start()
-        )
+        self.mock_sentence_transformer_class = self.sentence_transformer_patcher.start()
         # Configure the mock instance returned by the constructor
         self.mock_model_instance = MagicMock()
         self.mock_sentence_transformer_class.return_value = self.mock_model_instance
@@ -43,14 +42,15 @@ class TestLocalEmbedder(unittest.TestCase):
             # Forcing it here for this structure.
             self.embedder.model = None
 
-
     def tearDown(self):
         self.sentence_transformer_patcher.stop()
 
     @patch("textura.ingestion.embedder.logging.error")
-    def test_generate_embeddings_success_or_library_unavailable(self, mock_logging_error):
+    def test_generate_embeddings_success_or_library_unavailable(
+        self, mock_logging_error
+    ):
         if SENTENCE_TRANSFORMER_AVAILABLE:
-            self.embedder.model = self.mock_model_instance # Ensure model is set
+            self.embedder.model = self.mock_model_instance  # Ensure model is set
             expected_embeddings = [np.array([0.1, 0.2]), np.array([0.3, 0.4])]
             self.mock_model_instance.encode.return_value = expected_embeddings
 
@@ -65,7 +65,7 @@ class TestLocalEmbedder(unittest.TestCase):
                 np.testing.assert_array_equal(res_emb, exp_emb)
         else:
             # Test the scenario where SENTENCE_TRANSFORMER_AVAILABLE is False
-            self.embedder.model = None # Ensure model is None as it would be
+            self.embedder.model = None  # Ensure model is None as it would be
             result = asyncio.run(self.embedder.generate_embeddings(["text1"]))
             self.assertEqual(result, [])
             mock_logging_error.assert_called_with(
@@ -79,7 +79,9 @@ class TestLocalEmbedder(unittest.TestCase):
 
     @patch("textura.ingestion.embedder.SENTENCE_TRANSFORMER_AVAILABLE", False)
     @patch("textura.ingestion.embedder.logging.error")
-    def test_generate_embeddings_library_explicitly_unavailable(self, mock_logging_error, mock_st_available):
+    def test_generate_embeddings_library_explicitly_unavailable(
+        self, mock_logging_error, mock_st_available
+    ):
         # Re-initialize embedder with SENTENCE_TRANSFORMER_AVAILABLE patched to False
         embedder = LocalEmbedder(model_name="mock_model_unavailable")
         self.assertIsNone(embedder.model)
@@ -98,18 +100,18 @@ class TestRemoteEmbedder(unittest.IsolatedAsyncioTestCase):
         mock_response = MagicMock(spec=httpx.Response)
         mock_response.status_code = status_code
         mock_response.json = MagicMock(return_value=json_data)
-        mock_response.text = text_data # For error logging in HTTPStatusError
+        mock_response.text = text_data  # For error logging in HTTPStatusError
 
         if status_code >= 300:
             # Create a mock request object to pass to HTTPStatusError
             mock_request = MagicMock(spec=httpx.Request)
-            mock_request.method = "POST" # Example method
-            mock_request.url = "https://fake.url/api" # Example URL
+            mock_request.method = "POST"  # Example method
+            mock_request.url = "https://fake.url/api"  # Example URL
 
             mock_response.raise_for_status.side_effect = httpx.HTTPStatusError(
                 message=f"Mock HTTP error {status_code}",
                 request=mock_request,
-                response=mock_response, # Pass the mock_response itself
+                response=mock_response,  # Pass the mock_response itself
             )
         else:
             mock_response.raise_for_status = MagicMock()
@@ -167,7 +169,9 @@ class TestRemoteEmbedder(unittest.IsolatedAsyncioTestCase):
             "https://generativelanguage.googleapis.com/v1beta/models/gemini_model:batchEmbedContents",
         )
         self.assertEqual(len(kwargs["json"]["requests"]), 2)
-        self.assertEqual(kwargs["json"]["requests"][0]["content"]["parts"][0]["text"], "text1")
+        self.assertEqual(
+            kwargs["json"]["requests"][0]["content"]["parts"][0]["text"], "text1"
+        )
         self.assertEqual(kwargs["headers"]["x-goog-api-key"], "fake_key")
 
         self.assertEqual(len(result), 2)
@@ -188,7 +192,10 @@ class TestRemoteEmbedder(unittest.IsolatedAsyncioTestCase):
     ):
         mock_client_instance = MockAsyncClient.return_value
         embedder = RemoteEmbedder(
-            api_key="fake", model_name="fake", api_provider="openai", max_retries=0 # No retries for this specific test
+            api_key="fake",
+            model_name="fake",
+            api_provider="openai",
+            max_retries=0,  # No retries for this specific test
         )
         # Configure the client mock itself, not its transport for this direct error test
         mock_client_instance.post.side_effect = httpx.RequestError("API down")
@@ -199,18 +206,27 @@ class TestRemoteEmbedder(unittest.IsolatedAsyncioTestCase):
         mock_logging_error.assert_called_once()
         self.assertIn("Request error occurred", mock_logging_error.call_args[0][0])
 
-
     @patch("textura.ingestion.embedder.logging.warning")
-    @patch("textura.ingestion.embedder.httpx.AsyncHTTPTransport.handle_async_request", new_callable=AsyncMock)
-    async def test_retries_on_server_error(self, mock_transport_request, mock_logging_warning):
+    @patch(
+        "textura.ingestion.embedder.httpx.AsyncHTTPTransport.handle_async_request",
+        new_callable=AsyncMock,
+    )
+    async def test_retries_on_server_error(
+        self, mock_transport_request, mock_logging_warning
+    ):
         embedder = RemoteEmbedder(
-            api_key="fake_key", model_name="any_model", api_provider="openai", max_retries=1
+            api_key="fake_key",
+            model_name="any_model",
+            api_provider="openai",
+            max_retries=1,
         )
 
         # Simulate one server error, then a success
         mock_transport_request.side_effect = [
-            self._create_mock_response({}, 500, text_data="Server Error"), # Retried
-            self._create_mock_response({"data": [{"embedding": [0.1, 0.2]}]}, 200) # Success
+            self._create_mock_response({}, 500, text_data="Server Error"),  # Retried
+            self._create_mock_response(
+                {"data": [{"embedding": [0.1, 0.2]}]}, 200
+            ),  # Success
         ]
 
         chunks = ["text1"]
@@ -218,7 +234,7 @@ class TestRemoteEmbedder(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(mock_transport_request.call_count, 2)
         self.assertTrue(len(result) == 1)
-        np.testing.assert_array_equal(result[0], np.array([0.1,0.2]))
+        np.testing.assert_array_equal(result[0], np.array([0.1, 0.2]))
 
         # Check if logging.warning was called for the retry attempt
         # It should be called by RetryTransport
@@ -229,31 +245,38 @@ class TestRemoteEmbedder(unittest.IsolatedAsyncioTestCase):
                 break
         self.assertTrue(found_retry_log, "logging.warning with retry message not found")
 
-
     @patch("textura.ingestion.embedder.logging.error")
     @patch("textura.ingestion.embedder.logging.warning")
-    @patch("textura.ingestion.embedder.httpx.AsyncHTTPTransport.handle_async_request", new_callable=AsyncMock)
-    async def test_max_retries_exceeded(self, mock_transport_request, mock_logging_warning, mock_logging_error):
+    @patch(
+        "textura.ingestion.embedder.httpx.AsyncHTTPTransport.handle_async_request",
+        new_callable=AsyncMock,
+    )
+    async def test_max_retries_exceeded(
+        self, mock_transport_request, mock_logging_warning, mock_logging_error
+    ):
         embedder = RemoteEmbedder(
-            api_key="fake_key", model_name="any_model", api_provider="openai", max_retries=1 # 1 initial + 1 retry
+            api_key="fake_key",
+            model_name="any_model",
+            api_provider="openai",
+            max_retries=1,  # 1 initial + 1 retry
         )
 
         # Simulate persistent server errors
         mock_transport_request.side_effect = [
             self._create_mock_response({}, 500, text_data="Server Error attempt 1"),
-            self._create_mock_response({}, 500, text_data="Server Error attempt 2")
+            self._create_mock_response({}, 500, text_data="Server Error attempt 2"),
         ]
 
         chunks = ["text1"]
         result = await embedder.generate_embeddings(chunks)
 
         self.assertEqual(result, [])
-        self.assertEqual(mock_transport_request.call_count, 2) # 1 initial + 1 retry
+        self.assertEqual(mock_transport_request.call_count, 2)  # 1 initial + 1 retry
 
         # Check for retry warning
         found_retry_log = False
         for call_arg in mock_logging_warning.call_args_list:
-            if "Retrying request" in call_arg[0][0]: # From RetryTransport
+            if "Retrying request" in call_arg[0][0]:  # From RetryTransport
                 found_retry_log = True
                 break
         self.assertTrue(found_retry_log, "logging.warning with retry message not found")
@@ -263,17 +286,24 @@ class TestRemoteEmbedder(unittest.IsolatedAsyncioTestCase):
         # In this case, RetryTransport raises HTTPStatusError after max retries, RemoteEmbedder catches and logs it.
         found_final_error_log = False
         for call_arg in mock_logging_error.call_args_list:
-            if "HTTP error occurred" in call_arg[0][0] or "Failed request" in call_arg[0][0]:
+            if (
+                "HTTP error occurred" in call_arg[0][0]
+                or "Failed request" in call_arg[0][0]
+            ):
                 found_final_error_log = True
                 break
-        self.assertTrue(found_final_error_log, "logging.error with final failure message not found")
+        self.assertTrue(
+            found_final_error_log, "logging.error with final failure message not found"
+        )
 
 
 class TestGetEmbedder(unittest.TestCase):
     def test_get_local_embedder(self):
         config = {"provider": "local", "model_name": "test_model"}
-        with patch("textura.ingestion.embedder.SENTENCE_TRANSFORMER_AVAILABLE", True): # Assume available for this test
-             with patch("textura.ingestion.embedder.SentenceTransformer"): # Mock ST
+        with patch(
+            "textura.ingestion.embedder.SENTENCE_TRANSFORMER_AVAILABLE", True
+        ):  # Assume available for this test
+            with patch("textura.ingestion.embedder.SentenceTransformer"):  # Mock ST
                 embedder = get_embedder(config)
         self.assertIsInstance(embedder, LocalEmbedder)
         self.assertEqual(embedder.model_name, "test_model")
@@ -302,7 +332,7 @@ class TestGetEmbedder(unittest.TestCase):
         self.assertEqual(embedder.model_name, "env_gem_model")
         self.assertEqual(embedder.api_provider, "gemini")
 
-    @patch.dict(os.environ, clear=True) # Ensure env vars are not interfering
+    @patch.dict(os.environ, clear=True)  # Ensure env vars are not interfering
     def test_get_embedder_missing_key_raises_error(self):
         config = {"provider": "openai", "model_name": "model"}
         with self.assertRaisesRegex(ValueError, "API key not found for openai"):
@@ -310,7 +340,9 @@ class TestGetEmbedder(unittest.TestCase):
 
     def test_get_embedder_unknown_provider_raises_error(self):
         config = {"provider": "unknown_provider"}
-        with self.assertRaisesRegex(ValueError, "Unknown embedder provider: unknown_provider"):
+        with self.assertRaisesRegex(
+            ValueError, "Unknown embedder provider: unknown_provider"
+        ):
             get_embedder(config)
 
     def test_get_remote_embedder_default_model(self):
@@ -324,7 +356,7 @@ class TestGetEmbedder(unittest.TestCase):
         with patch.dict(os.environ, {"GEMINI_API_KEY": "fake_key"}, clear=True):
             config_gemini = {"provider": "gemini"}
             embedder_gemini = get_embedder(config_gemini)
-            self.assertEqual(embedder_gemini.model_name, "text-embedding-004")
+            self.assertEqual(embedder_gemini.model_name, "gemini-embedding-exp-03-07")
 
 
 if __name__ == "__main__":
