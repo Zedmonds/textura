@@ -147,6 +147,11 @@ Textura uses environment variables for configuration.
 Milvus itself is optional. If you don't have a running Milvus server, set
 `TEXTURA_VECTOR_BACKEND=faiss` to use a purely local FAISS store instead.
 
+The `RetrievalAgent` in `textura.agents` also relies on LlamaIndex's Milvus
+vector store. These libraries are optional; importing the module works without
+them, but instantiating `RetrievalAgent` will raise an `ImportError` if they are
+missing.
+
 ---
 
 ## 🛣️ Roadmap & Contributing
