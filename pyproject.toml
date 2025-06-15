@@ -12,6 +12,7 @@ dependencies = [
     "httpx>=0.25.0",
     "pydantic>=2.0.0",
     "python-dateutil>=2.8.0",
+    "pydantic-settings>=0.2.0",
 ]
 
 [project.optional-dependencies]
@@ -39,6 +40,6 @@ build-backend = "hatchling.build"
 
 [tool.ruff]
 line-length = 88
-select = ["E", "F", "W", "C90", "I", "N", "D", "UP", "ANN", "S", "BLE", "A", "COM", "RUF"]
-ignore = ["ANN101", "ANN102", "D203", "D212"]
+select = ["E", "F", "W", "C90", "I", "N", "D", "UP", "ANN", "S", "BLE", "A", "COM", "RUF", "T20"]
+ignore = ["D203", "D212"]
 

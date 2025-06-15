@@ -3,6 +3,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from textura.settings import settings
+
 # Modules to be tested and mocked
 from textura.agents.corpus_processing_agent import CorpusProcessingAgent
 from textura.ingestion.chunker import Chunker
@@ -83,7 +85,7 @@ def mock_embedder(monkeypatch):
 @pytest.fixture
 def corpus_agent(mock_chunker, mock_embedder) -> CorpusProcessingAgent:
     return CorpusProcessingAgent(
-        chunker=mock_chunker, embedder=mock_embedder, max_tokens=30
+        chunker=mock_chunker, embedder=mock_embedder, max_tokens=settings.llm_max_tokens_test
     )  # Small max_tokens for testing filtering
 
 
@@ -106,7 +108,7 @@ def dummy_doc_paths(tmp_path) -> list[Path]:
 def test_agent_initialization(corpus_agent, mock_chunker, mock_embedder):
     assert corpus_agent.chunker == mock_chunker
     assert corpus_agent.embedder == mock_embedder
-    assert corpus_agent.max_tokens == 30
+    assert corpus_agent.max_tokens == settings.llm_max_tokens_test
 
 
 def test_load_corpus(corpus_agent, dummy_doc_paths):

@@ -1,2 +1,0 @@
-# Development dependencies are now managed via the 'dev' extra in pyproject.toml.
-# Install using: pip install -e '.[dev]'  # or include other extras as needed.

@@ -1,3 +1,0 @@
-# Dependencies are now defined in pyproject.toml.
-# This file is kept for compatibility with tooling.
-# Install using: pip install -e '.[llm,milvus]'

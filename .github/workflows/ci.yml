@@ -9,12 +9,11 @@ on:
 
 jobs:
   build_and_test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        # Test against Python 3.10, as it's a common modern version.
-        # Add other versions if necessary e.g., 3.9, 3.11
-        python-version: ["3.10"]
+        python-version: ["3.12", "3.11"]
+        os: [ubuntu-latest, macos-latest]
 
     steps:
     - name: Checkout repository
@@ -30,7 +29,7 @@ jobs:
         python -m pip install --upgrade pip
         pip install uv
         uv pip sync requirements-lock.txt
-        uv pip install -e .
+        uv pip install -e .[dev,llm,milvus]
 
     - name: Lint with Ruff
       run: |
@@ -39,7 +38,15 @@ jobs:
 
     - name: Run Pytests
       run: |
-        pytest tests/
+        uv pip install pytest-cov
+        pytest --cov=textura --cov-report=xml --cov-report=term --cov-fail-under=90 tests/
+
+    - name: Upload coverage report
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-report-${{ matrix.os }}-py${{ matrix.python-version }}
+        path: coverage.xml
+        retention-days: 7
 
     # Optional: Add a step to build distributions if you have setup.py configured for it
     # - name: Build distributions
