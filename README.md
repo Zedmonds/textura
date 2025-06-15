@@ -49,6 +49,38 @@ Textura uniquely combines the power of AI with the transparency of a personal kn
 
 ---
 
+## Core Commands
+
+### `textura ingest`
+
+Ingests data from a source into the Textura workspace.
+
+**Options:**
+*   `--workspace <path>`: Path to the Textura workspace (default: `textura_workspace`).
+*   `--source <path>`: Path to the source data directory or a single file to ingest (required).
+*   `--task-prime <scheme>`: (Optional) Primes text chunks for a specific classification task before embedding. Use the desired scheme name (e.g., 'dewey', 'lcc'). This helps create task-aware embeddings.
+
+**Example:**
+```bash
+textura --workspace my_proj ingest --source ./my_documents --task-prime dewey
+```
+
+### `textura classify`
+
+Classifies documents within the workspace using a specified scheme and anchor vectors. This command updates document metadata with classification results (`shelf_id`, `shelf_score`) and can also update linked Markdown notes in the vault.
+
+**Options:**
+*   `--workspace <path>`: Path to the Textura workspace (default: `textura_workspace`, required).
+*   `--scheme <scheme>`: The classification scheme to use (e.g., 'dewey', 'lcc', required). This scheme should correspond to the task priming used during ingest if applicable, and the provided anchors file.
+*   `--anchors-file <path>`: Path to a JSON file containing the anchor vectors for the specified scheme (required). The JSON file should be a dictionary where keys are anchor labels (shelf_ids) and values are the vector embeddings.
+
+**Example:**
+```bash
+textura --workspace my_proj classify --scheme dewey --anchors-file ./config/dewey_anchors.json
+```
+
+---
+
 ## 🛠️ Getting Started (Proof of Concept)
 
 This section outlines how to get the very first version of Textura up and running.
@@ -87,6 +119,8 @@ The `requirements.txt` file includes `httpx` for making requests to remote embed
 
     ```bash
     textura ingest --workspace ./my_textura_project --source /path/to/your/documents
+    # Example with task priming:
+    # textura ingest --workspace ./my_textura_project --source /path/to/your/documents --task-prime dewey_like_scheme
     ```
 
 3.  **Extract Structured Data:**
@@ -105,6 +139,13 @@ The `requirements.txt` file includes `httpx` for making requests to remote embed
 
 5.  **Explore in Obsidian:**
     Open the `./my_textura_project/vault/` folder as a new vault in Obsidian!
+
+4.  **(Optional) Classify Documents:**
+    If you have defined anchor vectors for a classification scheme, you can classify the ingested documents.
+
+    ```bash
+    textura classify --workspace ./my_textura_project --scheme your_scheme_name --anchors-file /path/to/your_anchors.json
+    ```
 
 ## How to Weave
 
