@@ -21,3 +21,6 @@ venv.bak/
 # Miscellaneous
 *.egg-info/
 .DS_Store
+
+# Installation logs (e.g., "=0.10.0")
+=*
