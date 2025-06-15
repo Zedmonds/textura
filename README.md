@@ -301,7 +301,8 @@ remains the primary LLM interface.
 
 ## ⚙️ Configuration
 
-Textura uses environment variables for configuration.
+Textura uses environment variables for configuration. Copy `.env.example` to
+`.env` and fill in your API keys and desired settings to get started quickly.
 
 | Environment Variable | Default | Description |
 | :------------------- | :------ | :---------- |
