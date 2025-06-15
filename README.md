@@ -16,8 +16,6 @@
 
 ## 💡 The Problem Textura Solves
 
-*(Here, we'll distill the "Problem of Knowledge" section from our TDD into a concise, impactful narrative. Focus on the pain points: "digital landfill," "manual note-taking bottleneck," "opaque AI tools.")*
-
 Today's researchers face a paradox: abundant information, but a severe bottleneck in turning it into usable knowledge. Traditional PKM tools demand immense manual effort, while AI solutions are often opaque "black boxes." Textura bridges this gap.
 
 ---
