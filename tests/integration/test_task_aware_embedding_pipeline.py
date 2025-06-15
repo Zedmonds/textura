@@ -96,7 +96,8 @@ def test_task_aware_embedding_and_classification_pipeline(setup_test_environment
     if docs_jsonl_path.exists() and docs_jsonl_path.stat().st_size > 0:
         with open(docs_jsonl_path, 'r') as f:
             for line in f:
-                if not line.strip(): continue
+                if not line.strip():
+                    continue
                 doc_data = json.loads(line)
                 source_file = doc_data.get("source_file")
                 if source_file in doc_file_mapping:
@@ -121,7 +122,8 @@ def test_task_aware_embedding_and_classification_pipeline(setup_test_environment
     classified_docs_count = 0 # Renamed from classified_docs_found
     with open(docs_jsonl_path, 'r') as f:
         for line in f:
-            if not line.strip(): continue
+            if not line.strip():
+                continue
             doc_data = json.loads(line)
             if "shelf_id" in doc_data and "shelf_score" in doc_data:
                 classified_docs_count += 1

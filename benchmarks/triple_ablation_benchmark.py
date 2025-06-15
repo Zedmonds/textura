@@ -4,7 +4,6 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-import re # For parsing metadata
 import numpy as np # For dummy anchor embeddings
 
 # --- Configuration ---
@@ -91,7 +90,8 @@ def calculate_map_at_1(docs_jsonl_path: Path, true_labels_map: dict) -> float:
     with open(docs_jsonl_path, 'r') as f:
         for line in f:
             try:
-                if not line.strip(): continue
+                if not line.strip():
+                    continue
                 data = json.loads(line)
                 original_file = data.get("source_file")
 
@@ -150,7 +150,8 @@ def main():
     print("\n--- Running Workspace B: Hard-Label Priming ---")
     try:
         hard_label_source_dir = BENCHMARK_WORKSPACE_DIR / "hard_label_source_data"
-        if hard_label_source_dir.exists(): shutil.rmtree(hard_label_source_dir)
+        if hard_label_source_dir.exists():
+            shutil.rmtree(hard_label_source_dir)
         hard_label_source_dir.mkdir()
 
         for filename, (content, label) in GOLDEN_CORPUS.items():

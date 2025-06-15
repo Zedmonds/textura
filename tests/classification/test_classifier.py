@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-import shutil # For cleaning up test directories
 
 import numpy as np
 import pytest

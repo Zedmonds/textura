@@ -3,17 +3,13 @@ import asyncio
 import numpy as np
 import os
 import httpx  # For httpx.HTTPStatusError and httpx.RequestError
-import logging
-
-from unittest.mock import patch, AsyncMock, MagicMock, call
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from textura.ingestion.embedder import (
-    EmbedderBase,
     LocalEmbedder,
     RemoteEmbedder,
     get_embedder,
     SENTENCE_TRANSFORMER_AVAILABLE,
-    RetryTransport, # Import to inspect or assist patching if needed
 )
 
 # Suppress most logging output during tests, enable for debugging if necessary

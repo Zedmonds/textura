@@ -15,12 +15,9 @@ from textura.ingestion.chunker import Chunker
 from textura.ingestion.embedder import Embedder
 from textura.ingestion.source_watcher import SourceWatcher
 from textura.ingestion.prefixer import Prefixer
-# Ensure numpy is imported if not already:
-import numpy as np
 from textura.classification.classifier import NearestAnchorClassifier
 from textura.ingestion.vector_store import (
-    FAISSVectorStore, # Assuming FAISS for now
-    MilvusVectorStoreWrapper,
+    FAISSVectorStore,  # Assuming FAISS for now
     get_vector_store,
 )
 from textura.agents.cluster_agent import ClusterAgent

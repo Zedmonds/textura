@@ -148,13 +148,13 @@ class VaultWriter:
             metadata_update: Dictionary of metadata to add or update.
         """
         if not note_path.exists():
-            logger.error(f"Note file not found at %s", note_path)
+            logger.error("Note file not found at %s", note_path)
             return
 
         try:
             content = note_path.read_text(encoding="utf-8")
         except IOError as e:
-            logger.error(f"Error reading note file %s: %s", note_path, e)
+            logger.error("Error reading note file %s: %s", note_path, e)
             return
 
         metadata_comment_regex = r"<!-- TEXTURA:_v1 (.*?) -->"
@@ -166,7 +166,11 @@ class VaultWriter:
             try:
                 current_metadata = json.loads(metadata_json_string)
             except json.JSONDecodeError as e:
-                logger.warning(f"Could not parse existing metadata in %s: %s. Proceeding with new metadata.", note_path, e)
+                logger.warning(
+                    "Could not parse existing metadata in %s: %s. Proceeding with new metadata.",
+                    note_path,
+                    e,
+                )
 
         # Merge existing metadata with new updates, updates take precedence
         updated_metadata = {**current_metadata, **metadata_update}
@@ -183,7 +187,7 @@ class VaultWriter:
         try:
             note_path.write_text(updated_content, encoding="utf-8")
         except IOError as e:
-            logger.error(f"Error writing updated note file %s: %s", note_path, e)
+            logger.error("Error writing updated note file %s: %s", note_path, e)
 
 
 if __name__ == "__main__":
