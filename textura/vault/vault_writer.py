@@ -1,10 +1,13 @@
 import json
+import logging
 import re
 import uuid
 from pathlib import Path
 from typing import Any  # Import Tuple if using capitalized version
 
 from textura.extraction.models import EventV1, MysteryV1
+
+logger = logging.getLogger(__name__)
 
 
 def generate_metadata_comment(metadata: dict[str, Any]) -> str:
@@ -89,7 +92,6 @@ class VaultWriter:
         file_path = self.events_path / f"{event_id}.md"
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(content)
-        # print(f"Event written to: {file_path}")
         return file_path, event_id
 
     def write_mystery(
@@ -135,7 +137,6 @@ class VaultWriter:
         file_path = self.mysteries_path / f"{mystery_id}.md"
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(content)
-        # print(f"Mystery written to: {file_path}")
         return file_path, mystery_id
 
     def update_note_metadata(self, note_path: Path, metadata_update: dict[str, Any]):
@@ -147,13 +148,13 @@ class VaultWriter:
             metadata_update: Dictionary of metadata to add or update.
         """
         if not note_path.exists():
-            print(f"Error: Note file not found at {note_path}")
+            logger.error(f"Note file not found at %s", note_path)
             return
 
         try:
             content = note_path.read_text(encoding="utf-8")
         except IOError as e:
-            print(f"Error reading note file {note_path}: {e}")
+            logger.error(f"Error reading note file %s: %s", note_path, e)
             return
 
         metadata_comment_regex = r"<!-- TEXTURA:_v1 (.*?) -->"
@@ -165,7 +166,7 @@ class VaultWriter:
             try:
                 current_metadata = json.loads(metadata_json_string)
             except json.JSONDecodeError as e:
-                print(f"Warning: Could not parse existing metadata in {note_path}: {e}. Proceeding with new metadata.")
+                logger.warning(f"Could not parse existing metadata in %s: %s. Proceeding with new metadata.", note_path, e)
 
         # Merge existing metadata with new updates, updates take precedence
         updated_metadata = {**current_metadata, **metadata_update}
@@ -181,9 +182,8 @@ class VaultWriter:
 
         try:
             note_path.write_text(updated_content, encoding="utf-8")
-            # print(f"Metadata updated for note: {note_path}")
         except IOError as e:
-            print(f"Error writing updated note file {note_path}: {e}")
+            logger.error(f"Error writing updated note file %s: %s", note_path, e)
 
 
 if __name__ == "__main__":
