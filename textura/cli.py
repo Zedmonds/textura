@@ -14,8 +14,12 @@ from textura.extraction.models import (  # Added EventV1, MysteryV1
 from textura.ingestion.chunker import Chunker
 from textura.ingestion.embedder import Embedder
 from textura.ingestion.source_watcher import SourceWatcher
+from textura.ingestion.prefixer import Prefixer
+# Ensure numpy is imported if not already:
+import numpy as np
+from textura.classification.classifier import NearestAnchorClassifier
 from textura.ingestion.vector_store import (
-    FAISSVectorStore,
+    FAISSVectorStore, # Assuming FAISS for now
     MilvusVectorStoreWrapper,
     get_vector_store,
 )
@@ -88,7 +92,14 @@ def init(workspace: str):
     required=True,
     type=click.Path(exists=True, file_okay=True, dir_okay=True, readable=True),
 )
-def ingest(workspace: str, source: str):
+@click.option(
+    "--task-prime",
+    default=None,
+    type=str,
+    help="Optional classification scheme to prime text chunks for (e.g., 'dewey', 'lcc').",
+    show_default=True,
+)
+def ingest(workspace: str, source: str, task_prime: str | None):
     """Ingests data from a source into the Textura workspace."""
     workspace_path = Path(workspace).resolve()
     source_path = Path(source).resolve()
@@ -147,6 +158,17 @@ def ingest(workspace: str, source: str):
                 click.echo(f"No text chunks generated for {file_path.name}. Skipping.")
                 continue
             click.echo(f"  - Extracted {len(text_chunks)} chunk(s).")
+
+            if task_prime:
+                prefixer = Prefixer()
+                original_chunk_count = len(text_chunks)
+                primed_chunks = [prefixer.prime_text(chunk, task_prime) for chunk in text_chunks]
+                # Filter out chunks that might have become empty if prime_text returned original on error AND original was empty
+                # Though prime_text currently returns original for empty input, this is a safeguard.
+                text_chunks = [chunk for chunk in primed_chunks if chunk]
+                if len(text_chunks) < original_chunk_count:
+                    click.echo(f"  - Warning: Some chunks were removed after priming, possibly due to empty results for '{task_prime}' scheme.")
+                click.echo(f"  - Primed {len(text_chunks)} chunk(s) for task: '{task_prime}'.")
 
             embeddings = asyncio.run(embedder.generate_embeddings(text_chunks))
             if not embeddings or len(embeddings) != len(text_chunks):
@@ -518,6 +540,125 @@ def weave(workspace: str, stats: bool):  # Renamed pipeline arg
         )
         import traceback
 
+        traceback.print_exc()
+
+
+@textura_cli.command()
+@click.option(
+    "--workspace",
+    default="textura_workspace",
+    help="Path to the Textura workspace.",
+    show_default=True,
+    required=True,
+    type=click.Path(exists=True),
+)
+@click.option(
+    "--scheme",
+    help="Classification scheme to use (e.g., 'dewey', 'lcc').",
+    required=True,
+    type=str,
+)
+@click.option(
+    "--anchors-file",
+    help="Path to the JSON file containing anchor vectors for the scheme.",
+    required=True,
+    type=click.Path(exists=True, readable=True, dir_okay=False),
+)
+def classify(workspace: str, scheme: str, anchors_file: str):
+    """Classifies documents in the workspace using a given scheme and anchor vectors."""
+    workspace_path = Path(workspace).resolve()
+    anchors_file_path = Path(anchors_file).resolve()
+    click.echo(f"Starting classification for workspace: {workspace_path} using scheme: '{scheme}'")
+    click.echo(f"Loading anchor vectors from: {anchors_file_path}")
+
+    try:
+        # Initialize classifier and load anchors
+        classifier = NearestAnchorClassifier()
+        classifier.load_anchors_from_file(anchors_file_path)
+
+        if classifier.anchor_matrix is None or classifier.anchor_matrix.size == 0:
+            click.echo(f"Error: No anchor vectors loaded for scheme '{scheme}'. Please check the anchors file: {anchors_file_path}", err=True)
+            return
+
+        # Load vector store (FAISS specific for now)
+        # TODO: Generalize for other vector stores if needed
+        vector_store = FAISSVectorStore(workspace_path=str(workspace_path))
+        if vector_store.index is None or vector_store.index.ntotal == 0:
+            click.echo("Error: Vector store is empty or not loaded. Run 'textura ingest' first.", err=True)
+            return
+
+        if not vector_store.documents:
+            click.echo("Error: No document metadata found in the vector store (docs.jsonl might be empty or missing).", err=True)
+            return
+
+        click.echo(f"Found {vector_store.index.ntotal} embeddings and {len(vector_store.documents)} document metadata entries.")
+
+        vault_writer = VaultWriter(workspace_path=str(workspace_path))
+        updated_docs_count = 0
+        updated_notes_count = 0
+
+        for doc_idx, doc_metadata in enumerate(vector_store.documents):
+            click.echo(f"  Processing document {doc_idx + 1}/{len(vector_store.documents)}: ID {doc_metadata.get('id')} from {doc_metadata.get('source_file')}...")
+
+            embedding_index = doc_metadata.get("embedding_index")
+            if embedding_index is None or not (0 <= embedding_index < vector_store.index.ntotal):
+                click.echo(f"    Warning: Document ID {doc_metadata.get('id')} has invalid or missing 'embedding_index'. Skipping.", err=True)
+                continue
+
+            try:
+                embedding = vector_store.index.reconstruct(embedding_index)
+            except Exception as e:
+                click.echo(f"    Warning: Could not reconstruct embedding for index {embedding_index} (Doc ID {doc_metadata.get('id')}). Error: {e}. Skipping.", err=True)
+                continue
+
+            shelf_id, shelf_score = classifier.classify(embedding)
+
+            if shelf_id is not None and shelf_score is not None:
+                click.echo(f"    Classified as: shelf_id='{shelf_id}', shelf_score={shelf_score:.4f}")
+
+                # Update metadata in vector_store (docs.jsonl)
+                update_payload = {"shelf_id": shelf_id, "shelf_score": shelf_score, "classification_scheme": scheme}
+                vector_store.update_metadata(doc_metadata.get("id"), update_payload)
+                updated_docs_count +=1
+
+                note_file_id = doc_metadata.get("file_id") # This field needs to be populated by another process (e.g., weave)
+
+                if note_file_id:
+                    possible_note_path = None
+                    if note_file_id.startswith("event_"):
+                        possible_note_path = vault_writer.events_path / f"{note_file_id}.md"
+                    elif note_file_id.startswith("mystery_"):
+                        possible_note_path = vault_writer.mysteries_path / f"{note_file_id}.md"
+
+                    if possible_note_path and possible_note_path.exists():
+                        note_metadata_update = {"shelf_id": shelf_id, "shelf_score": shelf_score, "classification_scheme": scheme}
+                        vault_writer.update_note_metadata(possible_note_path, note_metadata_update)
+                        click.echo(f"    Updated metadata for vault note: {possible_note_path.name}")
+                        updated_notes_count += 1
+                    elif note_file_id:
+                        click.echo(f"    Warning: Vault note for file_id '{note_file_id}' not found or type unknown. Skipping vault note update for this document.", err=True)
+                else:
+                    click.echo(f"    Warning: 'file_id' not found in document metadata for Doc ID {doc_metadata.get('id')}. Skipping vault note update.", err=True)
+
+            elif shelf_id is None: # Only shelf_id being None is enough to indicate classification failure for this item
+                click.echo(f"    Warning: Could not classify document ID {doc_metadata.get('id')}. Classifier returned no result.", err=True)
+
+
+        click.echo(f"\nClassification complete for scheme '{scheme}'.")
+        click.echo(f"Updated metadata for {updated_docs_count} documents in the vector store.")
+        click.echo(f"Updated metadata for {updated_notes_count} Markdown notes in the vault.")
+
+        # Important: Save the changes made to docs.jsonl by FAISSVectorStore
+        vector_store.save_documents()
+        click.echo("Document metadata changes saved.")
+
+    except FileNotFoundError as e:
+        click.echo(f"Error: {e}", err=True)
+    except ValueError as e:
+        click.echo(f"Error: {e}", err=True)
+    except Exception as e:
+        click.echo(f"An unexpected error occurred during classification: {e}", err=True)
+        import traceback
         traceback.print_exc()
 
 
