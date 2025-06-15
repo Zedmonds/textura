@@ -1,109 +1,87 @@
-Of course. This is a critical document for turning our well-defined plan into immediate, actionable work. A great `TODO.md` serves as a public-facing project board, an onboarding tool for new contributors, and a source of truth for our current priorities.
-
-This version is structured like a Kanban board, directly reflects the PoC/MVP sprint plan, and provides clear, detailed tasks that can be broken out into GitHub Issues.
-
----
-
 # Textura - Project TODO & Roadmap
 
-This document tracks the development progress for Textura, from the initial Proof-of-Concept to the v1.0 release. It is a living document that will be updated as tasks are completed and new priorities emerge.
+This document tracks the development progress for Textura, from the initial Proof-of-Concept to the v1.0 release. It's a living document that will be updated as tasks are completed and priorities evolve.
 
-Key settings are controlled through environment variables. Examples include `TEXTURA_VECTOR_BACKEND` to choose between `milvus` or `faiss`, `TEXTURA_EMBEDDER_PROVIDER` for embedding, and `TEXTURA_LLM_MODEL` for the language model. See the README for the full list.
+## Current Focus: Proof-of-Concept (PoC)
 
-## 🎯 Sprint 0 Goal: The Proof-of-Concept (PoC)
+### Definition of Done
 
-The goal of this initial sprint is to achieve a **"zero-to-one" proof of concept**: turning a small folder of documents into a minimally viable, linked Obsidian vault. This sprint focuses on validating the core end-to-end pipeline.
+A successful PoC will demonstrate the core pipeline by processing a folder of documents to produce:
+- [ ] `Narrative.md` (≥ 500 words of synthesized text)
+- [ ] `_Timelines/YYYY/MM.md` (at least one timeline note with event links)
+- [ ] `_Mysteries/` (at least three mystery notes with backlinks)
+- [ ] `_Meta/log.jsonl` (≥ 10 structured log entries)
+- [ ] Successfully opens in Obsidian without broken links
+- [ ] CLI workflow completes without errors: `init` → `ingest` → `extract` → `weave`
+- [ ] CI pipeline passes on `main` branch
 
-### Definition of "Done" for the PoC
+## Active Development
 
-A successful PoC means we can run a single script on a sample folder and produce a vault where:
-- `Narrative.md` exists and contains ≥ 500 words of synthesized text.
-- At least one `_Timelines/YYYY/MM.md` note is created with links to events.
-- At least three `_Mysteries/` notes are created with backlinks to their source context.
-- `_Meta/log.jsonl` is created and contains ≥ 10 structured log entries.
-- The resulting vault opens in Obsidian without broken links.
-- The CLI pipeline (`init` → `ingest` → `extract` → `weave`) completes without errors and produces the expected vault.
-- The CI pipeline is green on the `main` branch.
+### Backlog (Prioritized)
 
----
+#### Core Infrastructure
+- [ ] **CLI Implementation**
+  - [ ] Set up `click` commands for `init`, `ingest`, `extract`, `weave`
+  - [ ] Implement `--workspace` and `--source` arguments
+  - [ ] Add `--stats` flag for run analytics
 
-##  Kanban Board: Current Sprint (PoC/MVP)
+- [ ] **Ingestion Pipeline**
+  - [ ] Source file watcher with SHA256 hashing (BR-001)
+  - [ ] Document chunking strategy
+  - [ ] Vector store integration (Milvus/FAISS)
+  - [ ] Stale data cleanup (BR-003)
 
-### 📋 Backlog (To Be Prioritized)
+#### Core Features
+- [ ] **Extractor Agent**
+  - [ ] Pydantic models for Events, Mysteries
+  - [ ] Schema-first extraction prompt
+  - [ ] LLM integration (Gemini)
+  - [ ] Metadata logging to Metacog
 
-*   **[EPIC] Implement Full Mystery Investigation Pass:**
-    -   `[TASK]` Create Mystery Agent that takes a `Mystery` object as input.
-    -   `[TASK]` Perform a vector similarity search against the Milvus index using the mystery's question.
-    -   `[TASK]` Feed top-k results to an LLM to synthesize a "lead."
-    -   `[TASK]` Append the generated lead to the corresponding `Mystery.md` note.
-    -   `[TASK]` Update the mystery's status (e.g., to `INVESTIGATING`).
-*   **[EPIC] Implement Robust Human-Override Reconciliation:**
-    -   `[TASK]` Refine the `Vault Writer` to perform the hash comparison logic defined in the TDD.
-    *   `[TASK]` When a conflict is detected, log the event to `Metacog` with the note ID and a `reconciliation_conflict` message.
-    *   `[TASK]` Ensure the writer correctly skips overwriting the user-edited file.
-*   **[FEATURE] Implement `--stats` Flag:**
-    -   `[TASK]` Create a stats collector that aggregates data from the `Metacog` log at the end of a run.
-    -   `[TASK]` Format the stats into a clean, human-readable summary table.
-    -   `[TASK]` Print the summary to the console when the `--stats` flag is used.
-*   **[FEATURE] Implement Narrative Agent:**
-    -   `[TASK]` Design a prompt that queries the `Timeline Builder`'s output.
-    -   `[TASK]` Synthesize a high-level `Narrative.md` that summarizes key periods and links to the `_Timelines/` notes.
-*   **[FEATURE] Implement ID Generator & Date Fallback:**
-    -   `[TASK]` Create a utility that assigns a consistent CID to each nugget using its `YYYY-MM-DD` date when available.
-    -   `[TASK]` When a nugget has no date, prefix the CID with the current run date and mark `date_inferred: true` (**BR-005**).
+- [ ] **Vault Writer**
+  - [ ] Markdown template system
+  - [ ] Human-edit preservation (BR-002)
+  - [ ] Metadata comment injection
 
-### ⏳ To Do (This Week's Priority)
+- [ ] **Timeline Builder**
+  - [ ] Year/Month note generation (BR-008)
+  - [ ] Event grouping by date
+  - [ ] Wikilink generation
 
-*   **[CHORE] Initialize Repository & Scaffolding (#1):**
-    -   `[SUBTASK]` Declare dependencies in `pyproject.toml` and generate `requirements-lock.txt` (`uv pip compile --all-extras -o requirements-lock.txt`).
-    -   `[SUBTASK]` Add `.editorconfig` and `.gitignore`.
-    -   `[SUBTASK]` Set up `pyproject.toml` with `ruff` and `mypy` configurations.
-    -   `[SUBTASK]` Create `LICENSE` (MIT) and `CONTRIBUTING.md` files.
-*   **[FEATURE] Implement CLI Skeleton (`init`, `ingest`, `extract`, `weave`) (#2):**
-    -   `[SUBTASK]` Use `click` or `argparse` to create the main `textura` entry point.
-    -   `[SUBTASK]` Define the `init`, `ingest`, `extract`, and `weave` commands with their core arguments (`--workspace`, `--source`).
-    -   `[SUBTASK]` Implement the `init` command to create the `textura_workspace/` directory structure.
-*   **[FEATURE] Implement Core Ingestion Pipeline (`ingest` command) (#3):**
-    -   `[SUBTASK]` Implement `Source Watcher` to read files and check against `manifest.json`.
-    -   `[SUBTASK]` Implement `Chunker` (initially using simple file reads; no LlamaIndex dependency).
-    -   `[SUBTASK]` Implement `Embedder` using mock embeddings until a real model is introduced.
-    -   `[SUBTASK]` Provide a simple in-memory vector store placeholder. Milvus integration via LlamaIndex will come later.
-    -   `[SUBTASK]` Purge stale chunks from the vector store before re-indexing a modified document (**BR-003**).
-*   **[FEATURE] Implement Extractor Agent (First Pass) (#4):**
-    -   `[SUBTASK]` Draft the "Schema-First Extraction" prompt and JSON schema as a Pydantic model (`EventV1`, `MysteryV1`, etc.).
-    -   `[SUBTASK]` Create an agent that iterates through chunks from the vector store.
-    -   `[SUBTASK]` For each chunk, call the LLM (Gemini) and validate the JSON output against the Pydantic models.
-    -   `[SUBTASK]` Log the raw JSON output and any validation errors to `Metacog`.
-*   **[FEATURE] Implement `Vault Writer` & `Timeline Builder` (#5):**
-    -   `[SUBTASK]` Create a `writer` module that takes Pydantic objects (e.g., `EventV1`) and renders them into Markdown strings.
-    -   `[SUBTASK]` The writer must include the `<!-- TEXTURA:_v1 {...} -->` metadata comment in every generated file.
-    -   `[SUBTASK]` Create a `Timeline Builder` that groups extracted events by date and generates `_Timelines/YYYY.md` and `_Timelines/YYYY-MM.md` files with wikilinks.
-*   **[CHORE] Set up Initial CI Pipeline (#6):**
-    -   `[SUBTASK]` Create a GitHub Actions workflow that runs on push/PR to `main`.
-    -   `[SUBTASK]` The workflow must run `ruff check`, `mypy .`, and `pytest`.
-    -   `[SUBTASK]` Set up a mock LLM service in `tests/` to prevent real API calls during CI.
+- [ ] **Mystery Investigation**
+  - [ ] Vector similarity search (k=5)
+  - [ ] Lead generation from context
+  - [ ] Status tracking
 
-### 🚧 In Progress
+### In Progress
 
-*(Move tasks from "To Do" here when you start working on them.)*
+*No active tasks currently in progress.*
 
-### ✅ Done
+### Recently Completed
 
-*(Move tasks here upon completion and merge to `main`.)*
+- [x] **Project Setup**
+  - [x] Python 3.12+ environment
+  - [x] `pyproject.toml` with dependencies
+  - [x] Development tooling (ruff, mypy, black, isort)
+  - [x] Basic project structure
 
----
+## Future Sprints
 
-## 📚 Future Sprints (Post-MVP Backlog)
+### Post-PoC Features
+- [ ] **Enhanced Narrative Generation**
+  - [ ] Multi-document summarization
+  - [ ] Temporal narrative flow
+  - [ ] Key event highlighting
 
-This is a holding area for important features and epics that are out of scope for the initial MVP but are on the long-term roadmap.
+- [ ] **Advanced Mystery Resolution**
+  - [ ] Multi-hop reasoning
+  - [ ] Evidence collection
+  - [ ] Hypothesis tracking
 
-*   **[EPIC] Local Model Support:**
-    -   Integrate with Ollama or LM Studio as an alternative to remote APIs.
-    -   Add configuration for local model names and API endpoints.
-*   **[EPIC] Advanced PDF Processing:**
-    -   Integrate a proper OCR library (e.g., Tesseract via `pytesseract`) for image-based PDFs.
-    -   Add support for extracting tables and figures as distinct notes.
-*   **[EPIC] Advanced Caching & Performance:**
+- [ ] **Local Model Support**
+  - [ ] Ollama integration
+  - [ ] Quantized model support
+  - [ ] GPU acceleration
     -   Implement a more sophisticated caching layer for LLM calls (e.g., using Redis or a local SQLite DB).
     -   Parallelize the chunking and embedding processes.
 *   **[FEATURE] Pluggable Architecture:**
