@@ -89,22 +89,152 @@ This section outlines how to get the very first version of Textura up and runnin
 *   A Google Cloud Project with the Gemini API enabled (for LLM access). You will need `GOOGLE_APPLICATION_CREDENTIALS` or a direct API key.
 *   Obsidian (optional, but recommended to view the output).
 
-### Installation
+## 🚀 Installation
+
+### Prerequisites
+- Python 3.12+
+- [uv](https://github.com/astral-sh/uv) (recommended) or pip
+- Git
+
+### Quick Start with uv
+
+1. **Install uv** (if you haven't already):
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+2. **Clone and set up the project**:
+   ```bash
+   # Clone the repository
+   git clone https://github.com/franklinbaldo/textura.git
+   cd textura
+   
+   # Create and activate a virtual environment
+   uv venv
+   source .venv/bin/activate  # On Windows: `.venv\Scripts\activate`
+   
+   # Install the package in development mode with all dependencies
+   uv sync
+   uv pip install -e .
+   ```
+
+### Alternative: Using pip
 
 ```bash
 # Clone the repository
 git clone https://github.com/franklinbaldo/textura.git
 cd textura
 
-# Create a virtual environment (optional but recommended)
-uv venv
+# Create and activate a virtual environment
+python -m venv .venv
 source .venv/bin/activate  # On Windows: `.venv\Scripts\activate`
-uv sync
-pip install -e '.[llm,milvus]'
-```
-The project now defines dependencies in `pyproject.toml`. Use extras like `llm` or `milvus` to pull in optional features.
 
-### Basic Usage
+# Install the package in development mode
+pip install -e .
+```
+
+## 🛠️ Development
+
+### Versioning
+
+Textura uses [Semantic Versioning](https://semver.org/) (SemVer) for version numbers.
+
+- **Patch version** (0.0.x): Incremented for bug fixes and minor changes
+- **Minor version** (0.x.0): Incremented for new features that are backward compatible
+- **Major version** (x.0.0): Incremented for breaking changes
+
+To manually bump the version (e.g., for a minor or major version):
+
+```bash
+# For a patch version bump
+bump2version patch
+
+# For a minor version bump
+bump2version minor
+
+# For a major version bump
+bump2version major
+```
+
+### Setting Up Development Environment
+
+1. **Install development dependencies**:
+   ```bash
+   uv pip install -e ".[dev]"
+   ```
+
+2. **Run tests**:
+   ```bash
+   uv run pytest
+   ```
+
+3. **Run linters and formatters**:
+   ```bash
+   uv run ruff check .
+   uv run ruff format .
+   ```
+
+### Development Workflow with uv
+
+Textura uses `uv` for dependency management and development workflows. Here are some common tasks:
+
+### Managing Dependencies
+
+```bash
+# Add a new dependency
+uv add package_name
+
+# Add a dependency with version specifiers
+uv add "package>=2.0.0,<3.0.0"
+
+# Remove a dependency
+uv remove package_name
+
+# Update all dependencies
+uv sync --upgrade
+
+# View dependency tree
+uv tree
+```
+
+### Running the Application
+
+```bash
+# Run the textura CLI
+textura --help
+
+# Or run directly with uv run
+uv run textura --help
+
+# Run a Python script directly
+uv run script.py
+
+# Run a tool like Ruff
+uv run tool ruff check .  # or use the shorter: uvx ruff check .
+```
+
+### Python Version Management
+
+```bash
+# List available Python versions
+uv python list
+
+# Install a specific Python version
+uv python install 3.12
+
+# Pin the project to a specific Python version
+uv python pin 3.12
+```
+
+
+### Updating uv
+
+```bash
+# Update uv to the latest version
+uv self update
+```
+
+## 🚀 Basic Usage
 
 1.  **Initialize your Textura Workspace:**
     This creates the `textura_workspace/` directory which will store all internal data and your Obsidian vault.

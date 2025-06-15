@@ -659,5 +659,10 @@ def classify(workspace: str, scheme: str, anchors_file: str):
         traceback.print_exc()
 
 
-if __name__ == "__main__":
+def main():
+    """Main entry point for the textura CLI."""
     textura_cli()
+
+
+if __name__ == "__main__":
+    main()
