@@ -55,7 +55,7 @@ A successful PoC means we can run a single script on a sample folder and produce
 ### ⏳ To Do (This Week's Priority)
 
 *   **[CHORE] Initialize Repository & Scaffolding (#1):**
-    -   `[SUBTASK]` Create `requirements.txt` with pinned versions (`uv pip freeze > requirements.txt`).
+    -   `[SUBTASK]` Declare dependencies in `pyproject.toml` and generate `requirements-lock.txt` (`uv pip compile --all-extras -o requirements-lock.txt`).
     -   `[SUBTASK]` Add `.editorconfig` and `.gitignore`.
     -   `[SUBTASK]` Set up `pyproject.toml` with `ruff` and `mypy` configurations.
     -   `[SUBTASK]` Create `LICENSE` (MIT) and `CONTRIBUTING.md` files.

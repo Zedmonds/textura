@@ -31,4 +31,4 @@ This document serves as the single source of truth for the core decision-making 
 | :--- | :--- | :--- | :--- | :--- |
 | **BR-009** | **Markdown for Agent Status** | Agent status, todos, and memory should be tracked in plain `.md` files whenever possible. Avoid other document formats. | Backlog and status notes live in Markdown files like `TODO.md`. | `test_markdown_status_files()` |
 | **BR-010** | **Minimal PDF Operations** | Heavy PDF processing is discouraged; rely on Gemini's built-in PDF handling rather than custom OCR or parsing logic. | Ingestion uses simple readers (e.g., `pymupdf`) without advanced PDF manipulation. | `test_ingest_handles_pdf_simple()` |
-| **BR-011** | **No NLTK Dependency** | Natural language tasks should not use `nltk`; Gemini is preferred. | `requirements.txt` excludes `nltk` and code relies on Gemini's capabilities. | `test_no_nltk_imports()` |
+| **BR-011** | **No NLTK Dependency** | Natural language tasks should not use `nltk`; Gemini is preferred. | The dependency list in `pyproject.toml` excludes `nltk` and code relies on Gemini's capabilities. | `test_no_nltk_imports()` |
