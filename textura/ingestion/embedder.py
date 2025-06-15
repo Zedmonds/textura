@@ -1,16 +1,20 @@
-import httpx
-from httpx import AsyncBaseTransport, Request, Response
-import asyncio
-import os
 import abc
-import numpy as np
+import asyncio
 import logging
+import os
+
+import httpx
+import numpy as np
+from httpx import AsyncBaseTransport, Request, Response
 
 # Configure basic logging for library-level warnings/errors
-logging.basicConfig(level=logging.WARNING, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(
+    level=logging.WARNING, format="%(asctime)s - %(levelname)s - %(message)s"
+)
 
 try:
     from sentence_transformers import SentenceTransformer
+
     SENTENCE_TRANSFORMER_AVAILABLE = True
 except ImportError:
     SentenceTransformer = None  # Placeholder
@@ -24,6 +28,7 @@ class EmbedderBase(abc.ABC):
     """
     Abstract base class for embedders.
     """
+
     @abc.abstractmethod
     async def generate_embeddings(self, text_chunks: list[str]) -> list[np.ndarray]:
         """
@@ -107,21 +112,28 @@ class LocalEmbedder(EmbedderBase):
             return []
 
 
-class Embedder(LocalEmbedder):
-    """Backward compatibility wrapper for the default embedder."""
-
-    pass
-
-
 class RetryTransport(AsyncBaseTransport):
     """
     A custom httpx transport that adds retry logic for specific HTTP status codes
     and request errors.
     """
-    def __init__(self, wrapped_transport: AsyncBaseTransport, max_retries: int = 3,
-                 backoff_factor: float = 0.5,
-                 status_forcelist: tuple = (429, 500, 502, 503, 504),
-                 allowed_methods: tuple = ("HEAD", "GET", "PUT", "DELETE", "OPTIONS", "TRACE", "POST")):
+
+    def __init__(
+        self,
+        wrapped_transport: AsyncBaseTransport,
+        max_retries: int = 3,
+        backoff_factor: float = 0.5,
+        status_forcelist: tuple = (429, 500, 502, 503, 504),
+        allowed_methods: tuple = (
+            "HEAD",
+            "GET",
+            "PUT",
+            "DELETE",
+            "OPTIONS",
+            "TRACE",
+            "POST",
+        ),
+    ):
         self.wrapped_transport = wrapped_transport
         self.max_retries = max_retries
         self.backoff_factor = backoff_factor
@@ -143,32 +155,44 @@ class RetryTransport(AsyncBaseTransport):
 
                 response = await self.wrapped_transport.handle_async_request(request)
 
-                if response.status_code in self.status_forcelist and request.method in self.allowed_methods:
+                if (
+                    response.status_code in self.status_forcelist
+                    and request.method in self.allowed_methods
+                ):
                     response.raise_for_status()  # Raise HTTPStatusError for retryable statuses
 
                 return response
-            except httpx.RequestError as e: # Includes ConnectTimeout, ReadTimeout, etc.
+            except (
+                httpx.RequestError
+            ) as e:  # Includes ConnectTimeout, ReadTimeout, etc.
                 last_exception = e
                 logging.warning(
                     f"RequestError encountered for {request.method} {request.url}: {e}. Attempt {retries+1}/{self.max_retries+1}."
                 )
-            except httpx.HTTPStatusError as e: # Specifically for 5xx errors and 429
+            except httpx.HTTPStatusError as e:  # Specifically for 5xx errors and 429
                 last_exception = e
-                if e.response.status_code in self.status_forcelist and request.method in self.allowed_methods:
+                if (
+                    e.response.status_code in self.status_forcelist
+                    and request.method in self.allowed_methods
+                ):
                     logging.warning(
                         f"HTTPStatusError {e.response.status_code} encountered for {request.method} {request.url}. "
                         f"Attempt {retries+1}/{self.max_retries+1}."
                     )
-                    if retries == self.max_retries: # If it's the last retry, re-raise
-                        logging.error(f"Max retries reached for {request.method} {request.url}. Raising last exception.")
+                    if retries == self.max_retries:  # If it's the last retry, re-raise
+                        logging.error(
+                            f"Max retries reached for {request.method} {request.url}. Raising last exception."
+                        )
                         raise
-                else: # If status is not in forcelist, or method not allowed, re-raise immediately
+                else:  # If status is not in forcelist, or method not allowed, re-raise immediately
                     raise
             retries += 1
 
         # If loop finishes due to retries exhausted, raise the last known exception
         if last_exception:
-            logging.error(f"Failed request {request.method} {request.url} after {self.max_retries} retries.")
+            logging.error(
+                f"Failed request {request.method} {request.url} after {self.max_retries} retries."
+            )
             raise last_exception
 
         # Should not be reached if logic is correct, but as a fallback:
@@ -180,23 +204,31 @@ class RemoteEmbedder(EmbedderBase):
     Generates text embeddings using a remote API (OpenAI or Gemini).
     """
 
-    def __init__(self, api_key: str, model_name: str, api_provider: str,
-                 timeout: int = 30, max_retries: int = 3):
+    def __init__(
+        self,
+        api_key: str,
+        model_name: str,
+        api_provider: str,
+        timeout: int = 30,
+        max_retries: int = 3,
+    ):
         self.api_key = api_key
         self.model_name = model_name
         self.api_provider = api_provider.lower()
 
         if self.api_provider not in ("openai", "gemini"):
-            raise ValueError(f"Unsupported api_provider: {api_provider}. Must be 'openai' or 'gemini'.")
+            raise ValueError(
+                f"Unsupported api_provider: {api_provider}. Must be 'openai' or 'gemini'."
+            )
 
         self.client = httpx.AsyncClient(
             transport=RetryTransport(
                 wrapped_transport=httpx.AsyncHTTPTransport(),
                 max_retries=max_retries,
-                backoff_factor=0.5 # Adjust as needed
+                backoff_factor=0.5,  # Adjust as needed
             ),
             timeout=timeout,
-            headers={"User-Agent": "Textura/0.1.0"}
+            headers={"User-Agent": "Textura/0.1.0"},
         )
 
     async def generate_embeddings(self, text_chunks: list[str]) -> list[np.ndarray]:
@@ -216,7 +248,10 @@ class RemoteEmbedder(EmbedderBase):
             headers["x-goog-api-key"] = self.api_key
             payload = {
                 "requests": [
-                    {"model": f"models/{self.model_name}", "content": {"parts": [{"text": chunk}]}}
+                    {
+                        "model": f"models/{self.model_name}",
+                        "content": {"parts": [{"text": chunk}]},
+                    }
                     for chunk in text_chunks
                 ]
             }
@@ -229,26 +264,34 @@ class RemoteEmbedder(EmbedderBase):
 
             if self.api_provider == "openai":
                 if not data.get("data") or not isinstance(data["data"], list):
-                    logging.error(f"Invalid response structure from OpenAI: 'data' field missing or not a list. Response: {data}")
+                    logging.error(
+                        f"Invalid response structure from OpenAI: 'data' field missing or not a list. Response: {data}"
+                    )
                     return []
-                return [np.array(item['embedding']) for item in data['data']]
+                return [np.array(item["embedding"]) for item in data["data"]]
             elif self.api_provider == "gemini":
-                if not data.get("embeddings") or not isinstance(data["embeddings"], list):
-                    logging.error(f"Invalid response structure from Gemini: 'embeddings' field missing or not a list. Response: {data}")
+                if not data.get("embeddings") or not isinstance(
+                    data["embeddings"], list
+                ):
+                    logging.error(
+                        f"Invalid response structure from Gemini: 'embeddings' field missing or not a list. Response: {data}"
+                    )
                     return []
-                return [np.array(item['values']) for item in data['embeddings']]
+                return [np.array(item["values"]) for item in data["embeddings"]]
 
         except httpx.HTTPStatusError as e:
             logging.error(
                 f"HTTP error occurred while calling {self.api_provider} API: {e.response.status_code} - {e.response.text}"
             )
             return []
-        except httpx.RequestError as e: # Covers network errors, timeouts etc.
+        except httpx.RequestError as e:  # Covers network errors, timeouts etc.
             logging.error(
                 f"Request error occurred while calling {self.api_provider} API: {e}"
             )
             return []
-        except Exception as e: # Catch-all for other unexpected errors (e.g., JSON parsing)
+        except (
+            Exception
+        ) as e:  # Catch-all for other unexpected errors (e.g., JSON parsing)
             logging.error(
                 f"An unexpected error occurred while processing embeddings from {self.api_provider}: {e}"
             )
@@ -256,7 +299,9 @@ class RemoteEmbedder(EmbedderBase):
         # This final return [] should ideally be unreachable if all error cases lead to a return []
         # but it's here as a fallback.
         # Consider if specific error logging is needed if this point is reached.
-        logging.error(f"Reached end of generate_embeddings for {self.api_provider} without returning embeddings. This indicates an issue.")
+        logging.error(
+            f"Reached end of generate_embeddings for {self.api_provider} without returning embeddings. This indicates an issue."
+        )
         return []
 
 
@@ -282,23 +327,32 @@ def get_embedder(config: dict) -> EmbedderBase:
     provider = config.get("provider")
 
     if provider == "local":
-        return LocalEmbedder(model_name=config.get("model_name", "BAAI/bge-small-en-v1.5"))
+        return LocalEmbedder(
+            model_name=config.get("model_name", "BAAI/bge-small-en-v1.5")
+        )
     elif provider in ("openai", "gemini"):
         api_key_env_var = f"{provider.upper()}_API_KEY"
         model_name_env_var = f"{provider.upper()}_MODEL_NAME"
 
         api_key = config.get("api_key") or os.getenv(api_key_env_var)
         # Default model names per provider if not specified in config or env var
-        default_model_name = "text-embedding-ada-002" if provider == "openai" else "text-embedding-004" # or another gemini default like 'embedding-001'
-        model_name = config.get("model_name") or os.getenv(model_name_env_var) or default_model_name
-
+        default_model_name = (
+            "text-embedding-ada-002"
+            if provider == "openai"
+            else "gemini-embedding-exp-03-07"
+        )
+        model_name = (
+            config.get("model_name")
+            or os.getenv(model_name_env_var)
+            or default_model_name
+        )
 
         if not api_key:
             raise ValueError(
                 f"API key not found for {provider}. "
                 f"Set it in config or as {api_key_env_var} environment variable."
             )
-        if not model_name: # Should be covered by default, but good practice
+        if not model_name:  # Should be covered by default, but good practice
             raise ValueError(
                 f"Model name not found for {provider}. "
                 f"Set it in config, as {model_name_env_var} environment variable, or rely on the default."
@@ -309,14 +363,36 @@ def get_embedder(config: dict) -> EmbedderBase:
             model_name=model_name,
             api_provider=provider,
             timeout=config.get("timeout", 30),
-            max_retries=config.get("max_retries", 3)
+            max_retries=config.get("max_retries", 3),
         )
+
     else:
         raise ValueError(f"Unknown embedder provider: {provider}")
 
 
+class Embedder(RemoteEmbedder):
+    """Backward compatibility wrapper now using Gemini for embeddings."""
+
+    def __init__(self, api_key: str | None = None, model_name: str | None = None):
+        api_key = api_key or os.getenv("GEMINI_API_KEY")
+        model_name = model_name or os.getenv(
+            "GEMINI_MODEL_NAME", "gemini-embedding-exp-03-07"
+        )
+        if not api_key:
+            raise ValueError(
+                "GEMINI_API_KEY environment variable not set and no api_key provided."
+            )
+        super().__init__(
+            api_key=api_key,
+            model_name=model_name,
+            api_provider="gemini",
+        )
+
+
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+    )
     logging.info("Embedder module script started.")
     if SENTENCE_TRANSFORMER_AVAILABLE:
         logging.info("sentence_transformers library IS available.")
@@ -328,93 +404,134 @@ if __name__ == "__main__":
     async def main_example():
         # Ensure logging is configured at the start of main_example for script execution
         # If the module is imported, the initial basicConfig at module level will apply.
-        logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+        logging.basicConfig(
+            level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+        )
         logging.info("Running main_example for embedders...")
 
         sample_texts = [
             "Hello world from Textura embedder!",
             "This is a test sentence for embedding generation.",
-            "Async Python is fun."
+            "Async Python is fun.",
         ]
 
         # --- Local Embedder Example ---
         logging.info("\n--- Local Embedder Example (via get_embedder) ---")
         if SENTENCE_TRANSFORMER_AVAILABLE:
             try:
-                local_config = {"provider": "local", "model_name": "BAAI/bge-small-en-v1.5"}
+                local_config = {
+                    "provider": "local",
+                    "model_name": "BAAI/bge-small-en-v1.5",
+                }
                 local_embedder = get_embedder(local_config)
-                logging.info(f"Using local embedder with model: {local_embedder.model_name}")
+                logging.info(
+                    f"Using local embedder with model: {local_embedder.model_name}"
+                )
 
                 embeddings = await local_embedder.generate_embeddings(sample_texts)
                 if embeddings:
-                    logging.info(f"Generated {len(embeddings)} local embeddings successfully.")
+                    logging.info(
+                        f"Generated {len(embeddings)} local embeddings successfully."
+                    )
                     for i, emb in enumerate(embeddings):
-                        logging.info(f"Local Embedding {i+1} shape: {emb.shape}, first 5 values: {emb[:5]}")
+                        logging.info(
+                            f"Local Embedding {i+1} shape: {emb.shape}, first 5 values: {emb[:5]}"
+                        )
                 else:
-                    logging.warning("Local embedding generation failed or returned empty.")
+                    logging.warning(
+                        "Local embedding generation failed or returned empty."
+                    )
             except Exception as e:
                 logging.error(f"Error in Local Embedder example: {e}", exc_info=True)
         else:
-            logging.warning("Skipping LocalEmbedder example as sentence_transformers is not available.")
+            logging.warning(
+                "Skipping LocalEmbedder example as sentence_transformers is not available."
+            )
 
         # --- OpenAI Embedder Example ---
         logging.info("\n--- OpenAI Embedder Example (via get_embedder) ---")
         openai_api_key = os.getenv("OPENAI_API_KEY")
-        openai_model_name = os.getenv("OPENAI_MODEL_NAME", "text-embedding-ada-002") # Default if not set
+        openai_model_name = os.getenv(
+            "OPENAI_MODEL_NAME", "text-embedding-ada-002"
+        )  # Default if not set
         if openai_api_key:
             try:
                 openai_config = {
                     "provider": "openai",
-                    "api_key": openai_api_key, # Explicitly pass for clarity, though get_embedder can use env
-                    "model_name": openai_model_name
+                    "api_key": openai_api_key,  # Explicitly pass for clarity, though get_embedder can use env
+                    "model_name": openai_model_name,
                 }
                 openai_embedder = get_embedder(openai_config)
-                logging.info(f"Using OpenAI embedder with model: {openai_embedder.model_name}")
+                logging.info(
+                    f"Using OpenAI embedder with model: {openai_embedder.model_name}"
+                )
 
                 embeddings = await openai_embedder.generate_embeddings(sample_texts)
                 if embeddings:
-                    logging.info(f"Generated {len(embeddings)} OpenAI embeddings successfully.")
+                    logging.info(
+                        f"Generated {len(embeddings)} OpenAI embeddings successfully."
+                    )
                     for i, emb in enumerate(embeddings):
-                        logging.info(f"OpenAI Embedding {i+1} shape: {emb.shape}, first 5 values: {emb[:5]}")
+                        logging.info(
+                            f"OpenAI Embedding {i+1} shape: {emb.shape}, first 5 values: {emb[:5]}"
+                        )
                 else:
-                    logging.warning("OpenAI embedding generation failed or returned empty.")
+                    logging.warning(
+                        "OpenAI embedding generation failed or returned empty."
+                    )
             except Exception as e:
                 logging.error(f"Error in OpenAI Embedder example: {e}", exc_info=True)
         else:
-            logging.warning("Skipping OpenAI Embedder example as OPENAI_API_KEY is not set.")
+            logging.warning(
+                "Skipping OpenAI Embedder example as OPENAI_API_KEY is not set."
+            )
 
         # --- Gemini Embedder Example ---
         logging.info("\n--- Gemini Embedder Example (via get_embedder) ---")
         gemini_api_key = os.getenv("GEMINI_API_KEY")
-        gemini_model_name = os.getenv("GEMINI_MODEL_NAME", "text-embedding-004") # Default model
+        gemini_model_name = os.getenv("GEMINI_MODEL_NAME", "gemini-embedding-exp-03-07")
         if gemini_api_key:
             try:
                 gemini_config = {
                     "provider": "gemini",
                     "api_key": gemini_api_key,
-                    "model_name": gemini_model_name
+                    "model_name": gemini_model_name,
                 }
                 gemini_embedder = get_embedder(gemini_config)
-                logging.info(f"Using Gemini embedder with model: {gemini_embedder.model_name}")
+                logging.info(
+                    f"Using Gemini embedder with model: {gemini_embedder.model_name}"
+                )
 
                 # Gemini API might have stricter limits on requests per minute for free tiers
                 # For the example, let's use fewer texts or expect potential rate limits if key is heavily used.
                 # Also, some Gemini models might be specific like "models/embedding-001" vs just "embedding-001"
                 # The RemoteEmbedder current constructs it as `models/{self.model_name}` for Gemini payload
 
-                embeddings = await gemini_embedder.generate_embeddings(sample_texts[:2]) # Using fewer texts for Gemini example
+                embeddings = await gemini_embedder.generate_embeddings(
+                    sample_texts[:2]
+                )  # Using fewer texts for Gemini example
                 if embeddings:
-                    logging.info(f"Generated {len(embeddings)} Gemini embeddings successfully.")
+                    logging.info(
+                        f"Generated {len(embeddings)} Gemini embeddings successfully."
+                    )
                     for i, emb in enumerate(embeddings):
-                        logging.info(f"Gemini Embedding {i+1} shape: {emb.shape}, first 5 values: {emb[:5]}")
+                        logging.info(
+                            f"Gemini Embedding {i+1} shape: {emb.shape}, first 5 values: {emb[:5]}"
+                        )
                 else:
-                    logging.warning("Gemini embedding generation failed or returned empty.")
+                    logging.warning(
+                        "Gemini embedding generation failed or returned empty."
+                    )
             except Exception as e:
                 logging.error(f"Error in Gemini Embedder example: {e}", exc_info=True)
         else:
-            logging.warning("Skipping Gemini Embedder example as GEMINI_API_KEY is not set.")
+            logging.warning(
+                "Skipping Gemini Embedder example as GEMINI_API_KEY is not set."
+            )
 
-    if os.getenv("TEXTURA_RUN_MAIN_EXAMPLES"): # Optionally control running main
+    if os.getenv("TEXTURA_RUN_MAIN_EXAMPLES"):  # Optionally control running main
         asyncio.run(main_example())
     else:
-        logging.info("TEXTURA_RUN_MAIN_EXAMPLES environment variable not set. Skipping main_example execution.")
+        logging.info(
+            "TEXTURA_RUN_MAIN_EXAMPLES environment variable not set. Skipping main_example execution."
+        )

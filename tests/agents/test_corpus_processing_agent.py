@@ -3,12 +3,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from textura.settings import settings
-
 # Modules to be tested and mocked
 from textura.agents.corpus_processing_agent import CorpusProcessingAgent
 from textura.ingestion.chunker import Chunker
 from textura.ingestion.embedder import Embedder
+from textura.settings import settings
 
 # Dummy data for testing
 DUMMY_CHUNK_EMBEDDING_DIM = 5  # Keep small for tests
@@ -78,14 +77,18 @@ def mock_embedder(monkeypatch):
 
     monkeypatch.setattr(Embedder, "generate_embeddings", mock_generate_embeddings)
     # Also mock the constructor if it tries to load a model
-    monkeypatch.setattr(Embedder, "__init__", lambda self, model_name=None: None)
+    monkeypatch.setattr(
+        Embedder, "__init__", lambda self, api_key=None, model_name=None: None
+    )
     return Embedder()  # Return an instance
 
 
 @pytest.fixture
 def corpus_agent(mock_chunker, mock_embedder) -> CorpusProcessingAgent:
     return CorpusProcessingAgent(
-        chunker=mock_chunker, embedder=mock_embedder, max_tokens=settings.llm_max_tokens_test
+        chunker=mock_chunker,
+        embedder=mock_embedder,
+        max_tokens=settings.llm_max_tokens_test,
     )  # Small max_tokens for testing filtering
 
 
