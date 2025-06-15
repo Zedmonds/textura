@@ -379,7 +379,7 @@ The primary threat is the unintentional leakage or misuse of potentially sensiti
 ### **7.2. Licensing:**
 
 *   **Project License:** CWO will be released under the **MIT License**, fostering open contribution and broad adoption.
-*   **Dependency Compatibility:** All direct and transitive dependencies (`requirements.txt`) will be vetted to ensure their licenses are compatible with the MIT license. A `LICENSE-3RD-PARTY.txt` file will be generated and included in the distribution, listing all third-party dependencies and their respective licenses for transparency.
+*   **Dependency Compatibility:** All direct and transitive dependencies (declared in `pyproject.toml`) will be vetted to ensure their licenses are compatible with the MIT license. A `LICENSE-3RD-PARTY.txt` file will be generated and included in the distribution, listing all third-party dependencies and their respective licenses for transparency.
 
 ---
 
@@ -405,7 +405,7 @@ These are the immediate, actionable tasks to kickstart development.
 1.  **Repository Initialization:** Create the GitHub repository (`corpus-weaver-obsidian`).
 2.  **Initial Setup:**
     *   Add `.editorconfig` for consistent formatting.
-    *   Create `requirements.txt` with pinned library versions (including `faiss-cpu` and `google-cloud-aiplatform`).
+    *   Define dependencies in `pyproject.toml` with optional extras (e.g., `faiss-cpu`, `google-cloud-aiplatform`).
     *   Configure `ruff` and `mypy` in `pyproject.toml`.
 3.  **CLI Skeleton:** Implement the basic `cwo` command structure using `click` or `argparse`, with `cwo init`, `cwo ingest`, and `cwo weave` placeholders.
 4.  **Workspace Manager:** Implement `cwo init /path/to/workspace` to create the `cwo_workspace/` directory and its basic subfolders (`vault/`, etc.).

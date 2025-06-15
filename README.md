@@ -101,9 +101,9 @@ cd textura
 # Create a virtual environment (optional but recommended)
 uv venv
 source .venv/bin/activate  # On Windows: `.venv\Scripts\activate`
-pip install -r requirements.txt
+pip install -e '.[llm,milvus]'
 ```
-The `requirements.txt` file includes `httpx` for making requests to remote embedding providers.
+The project now defines dependencies in `pyproject.toml`. Use extras like `llm` or `milvus` to pull in optional features.
 
 ### Basic Usage
 
