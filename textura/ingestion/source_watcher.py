@@ -103,7 +103,8 @@ if __name__ == "__main__":
     (test_source / "subdir" / "file3.txt").write_text("Content of file3")
 
     watcher = SourceWatcher(
-        source_dir=str(test_source), workspace_path=str(test_workspace),
+        source_dir=str(test_source),
+        workspace_path=str(test_workspace),
     )
 
     print("Initial check for new files:")

@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from textura.vault.vault_writer import VaultWriter, slugify
 from textura.extraction.models import EventV1, MysteryV1
+from textura.vault.vault_writer import VaultWriter, slugify
 
 
 def test_vault_writer_creates_markdown_files(tmp_path: Path) -> None:

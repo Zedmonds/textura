@@ -1,8 +1,8 @@
+import re
 from collections import defaultdict
 from pathlib import Path
 
 from dateutil import parser as date_parser
-import re
 
 from textura.extraction.models import EventV1
 from textura.vault.vault_writer import generate_metadata_comment, slugify
@@ -161,10 +161,10 @@ class TimelineBuilder:
                     f.write(month_content)
                 # print(f"Monthly timeline written: {month_file_path}")
 
-
         print(
             f"Timeline generation complete. Files are in {self.timelines_path.resolve()}"
         )
+
 
 if __name__ == "__main__":
     # Example Usage

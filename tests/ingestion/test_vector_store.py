@@ -1,9 +1,8 @@
 import os
 from pathlib import Path
 
-import pytest
-
 import numpy as np
+import pytest
 
 from textura.ingestion.vector_store import (
     FAISSVectorStore,

@@ -11,4 +11,3 @@ def test_generate_id_unique() -> None:
     uuid_regex = re.compile(r"^[0-9a-fA-F-]{36}$")
     assert uuid_regex.match(first)
     assert uuid_regex.match(second)
-
