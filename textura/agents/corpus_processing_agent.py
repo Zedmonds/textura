@@ -179,7 +179,9 @@ class CorpusProcessingAgent:
         corpus_embeddings_np = [np.array(emb) for emb in self.corpus_embeddings]
 
         similarities: list[tuple[str, float]] = []
-        for chunk, embedding in zip(self.processed_chunks, corpus_embeddings_np):
+        for chunk, embedding in zip(
+            self.processed_chunks, corpus_embeddings_np, strict=False
+        ):
             if (
                 embedding is None or task_embedding.shape != embedding.shape
             ):  # Check shape compatibility

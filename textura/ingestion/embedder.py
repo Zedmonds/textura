@@ -167,7 +167,7 @@ class RetryTransport(AsyncBaseTransport):
             ) as e:  # Includes ConnectTimeout, ReadTimeout, etc.
                 last_exception = e
                 logging.warning(
-                    f"RequestError encountered for {request.method} {request.url}: {e}. Attempt {retries+1}/{self.max_retries+1}."
+                    f"RequestError encountered for {request.method} {request.url}: {e}. Attempt {retries + 1}/{self.max_retries + 1}."
                 )
             except httpx.HTTPStatusError as e:  # Specifically for 5xx errors and 429
                 last_exception = e
@@ -177,7 +177,7 @@ class RetryTransport(AsyncBaseTransport):
                 ):
                     logging.warning(
                         f"HTTPStatusError {e.response.status_code} encountered for {request.method} {request.url}. "
-                        f"Attempt {retries+1}/{self.max_retries+1}."
+                        f"Attempt {retries + 1}/{self.max_retries + 1}."
                     )
                     if retries == self.max_retries:  # If it's the last retry, re-raise
                         logging.error(
@@ -435,7 +435,7 @@ if __name__ == "__main__":
                     )
                     for i, emb in enumerate(embeddings):
                         logging.info(
-                            f"Local Embedding {i+1} shape: {emb.shape}, first 5 values: {emb[:5]}"
+                            f"Local Embedding {i + 1} shape: {emb.shape}, first 5 values: {emb[:5]}"
                         )
                 else:
                     logging.warning(
@@ -473,7 +473,7 @@ if __name__ == "__main__":
                     )
                     for i, emb in enumerate(embeddings):
                         logging.info(
-                            f"OpenAI Embedding {i+1} shape: {emb.shape}, first 5 values: {emb[:5]}"
+                            f"OpenAI Embedding {i + 1} shape: {emb.shape}, first 5 values: {emb[:5]}"
                         )
                 else:
                     logging.warning(
@@ -516,7 +516,7 @@ if __name__ == "__main__":
                     )
                     for i, emb in enumerate(embeddings):
                         logging.info(
-                            f"Gemini Embedding {i+1} shape: {emb.shape}, first 5 values: {emb[:5]}"
+                            f"Gemini Embedding {i + 1} shape: {emb.shape}, first 5 values: {emb[:5]}"
                         )
                 else:
                     logging.warning(

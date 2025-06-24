@@ -29,9 +29,10 @@ class TestLocalEmbedder(unittest.TestCase):
         self.mock_model_instance = MagicMock()
         self.mock_sentence_transformer_class.return_value = self.mock_model_instance
 
-        # Reset SENTENCE_TRANSFORMER_AVAILABLE for each test if needed, or control via patch
-        # For these tests, we assume it's available and model loading is mocked.
-        # If testing the "unavailable" path, SENTENCE_TRANSFORMER_AVAILABLE would be False.
+        # Reset SENTENCE_TRANSFORMER_AVAILABLE for each test if needed, or
+        # control via patch. For these tests, we assume it's available and
+        # model loading is mocked. If testing the "unavailable" path,
+        # SENTENCE_TRANSFORMER_AVAILABLE would be False.
         self.embedder = LocalEmbedder(model_name="mock_model")
         # Ensure the mock model is assigned if SENTENCE_TRANSFORMER_AVAILABLE is true
         if SENTENCE_TRANSFORMER_AVAILABLE:
@@ -61,7 +62,7 @@ class TestLocalEmbedder(unittest.TestCase):
                 chunks, convert_to_numpy=True, show_progress_bar=False
             )
             self.assertEqual(len(result), len(expected_embeddings))
-            for res_emb, exp_emb in zip(result, expected_embeddings):
+            for res_emb, exp_emb in zip(result, expected_embeddings, strict=False):
                 np.testing.assert_array_equal(res_emb, exp_emb)
         else:
             # Test the scenario where SENTENCE_TRANSFORMER_AVAILABLE is False
@@ -69,7 +70,8 @@ class TestLocalEmbedder(unittest.TestCase):
             result = asyncio.run(self.embedder.generate_embeddings(["text1"]))
             self.assertEqual(result, [])
             mock_logging_error.assert_called_with(
-                "SentenceTransformer model is not available in LocalEmbedder. Cannot generate embeddings."
+                "SentenceTransformer model is not available in LocalEmbedder. "
+                "Cannot generate embeddings."
             )
 
     def test_generate_embeddings_empty_chunks(self):
@@ -89,7 +91,8 @@ class TestLocalEmbedder(unittest.TestCase):
         result = asyncio.run(embedder.generate_embeddings(["text1"]))
         self.assertEqual(result, [])
         mock_logging_error.assert_called_with(
-            "SentenceTransformer model is not available in LocalEmbedder. Cannot generate embeddings."
+            "SentenceTransformer model is not available in LocalEmbedder. "
+            "Cannot generate embeddings."
         )
 
 
@@ -282,8 +285,10 @@ class TestRemoteEmbedder(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(found_retry_log, "logging.warning with retry message not found")
 
         # Check for final error log from RemoteEmbedder or RetryTransport
-        # RemoteEmbedder logs HTTPStatusError or RequestError. RetryTransport logs if max retries reached.
-        # In this case, RetryTransport raises HTTPStatusError after max retries, RemoteEmbedder catches and logs it.
+        # RemoteEmbedder logs HTTPStatusError or RequestError. RetryTransport
+        # logs if max retries reached.
+        # In this case, RetryTransport raises HTTPStatusError after max retries,
+        # RemoteEmbedder catches and logs it.
         found_final_error_log = False
         for call_arg in mock_logging_error.call_args_list:
             if (

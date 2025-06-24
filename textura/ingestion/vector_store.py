@@ -5,11 +5,10 @@ from typing import Any
 
 import faiss
 import numpy as np
+
 try:  # Optional dependency
     from llama_index.core import Document, VectorStoreIndex
-    from llama_index.vector_stores.milvus import (
-        MilvusVectorStore as LlamaMilvusStore,
-    )
+    from llama_index.vector_stores.milvus import MilvusVectorStore as LlamaMilvusStore
 except Exception:  # pragma: no cover - optional
     Document = VectorStoreIndex = LlamaMilvusStore = None
 
@@ -178,7 +177,9 @@ class FAISSVectorStore:
 
     def delete_by_source_file(self, source_file: str) -> None:
         """Remove all documents belonging to a given source file."""
-        doc_ids = [d["id"] for d in self.documents if d.get("source_file") == source_file]
+        doc_ids = [
+            d["id"] for d in self.documents if d.get("source_file") == source_file
+        ]
         for did in doc_ids:
             self.delete_by_doc_id(did)
 
@@ -256,7 +257,9 @@ class MilvusVectorStoreWrapper:
     ) -> None:
         if LlamaMilvusStore is None:
             raise ImportError("Milvus dependencies are not installed")
-        self._store = LlamaMilvusStore(collection_name=collection_name, host=host, port=port)
+        self._store = LlamaMilvusStore(
+            collection_name=collection_name, host=host, port=port
+        )
         self._index = VectorStoreIndex.from_vector_store(self._store)
         self.index_dir = Path(collection_name)
 
@@ -312,7 +315,9 @@ class MilvusVectorStoreWrapper:
         )
 
 
-def get_vector_store(workspace_path: str, **kwargs) -> FAISSVectorStore | MilvusVectorStoreWrapper:
+def get_vector_store(
+    workspace_path: str, **kwargs
+) -> FAISSVectorStore | MilvusVectorStoreWrapper:
     """Return a vector store instance based on ``TEXTURA_VECTOR_BACKEND``."""
     backend = os.getenv("TEXTURA_VECTOR_BACKEND", "milvus").lower()
     if backend == "faiss":

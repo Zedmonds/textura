@@ -1,8 +1,8 @@
 from pathlib import Path
 
 from textura.extraction.models import EventV1
-from textura.vault.vault_writer import VaultWriter
 from textura.vault.timeline_builder import TimelineBuilder
+from textura.vault.vault_writer import VaultWriter
 
 
 def test_timeline_builder_creates_links(test_workspace: Path):

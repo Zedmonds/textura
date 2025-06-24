@@ -47,8 +47,10 @@ skips = ["B101"]  # Skip assert_used check in tests
 [tool.ruff]
 line-length = 88
 target-version = "py312"
+
+[tool.ruff.lint]
 select = ["E", "F", "B", "I"]  # pycodestyle, pyflakes, bugbear, isort
-ignore = ["E203"]  # Allow space before : in slices to be compatible with black
+ignore = ["E203", "E501"]  # Allow space before : in slices, ignore line too long
 
 [tool.black]
 line-length = 88

@@ -1,12 +1,16 @@
 import logging
 
 # Configure basic logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+)
+
 
 class Prefixer:
     """
     Prepends task-specific instructions to text chunks.
     """
+
     SCHEME_INSTRUCTIONS = {
         "dewey": "Classify the following text according to the Dewey Decimal system: ",
         "lcc": "Classify the following text according to the Library of Congress Classification system: ",
@@ -35,10 +39,13 @@ class Prefixer:
         instruction = self.SCHEME_INSTRUCTIONS.get(scheme.lower())
 
         if not instruction:
-            logging.warning(f"Prefixer received unrecognized scheme: '{scheme}'. Returning original text.")
+            logging.warning(
+                f"Prefixer received unrecognized scheme: '{scheme}'. Returning original text."
+            )
             return text
 
         return f"{instruction}{text}"
+
 
 if __name__ == "__main__":
     # Example Usage

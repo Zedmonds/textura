@@ -3,8 +3,8 @@ from __future__ import annotations
 from typing import Dict, List
 
 import numpy as np
-from sklearn.cluster import AgglomerativeClustering
 from scipy.cluster.hierarchy import linkage as scipy_linkage
+from sklearn.cluster import AgglomerativeClustering
 
 
 class ClusterAgent:

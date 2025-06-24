@@ -1,10 +1,12 @@
+import asyncio
 import json
 import os
-import asyncio
 from pathlib import Path
 
 import click
 
+from textura.agents.cluster_agent import ClusterAgent
+from textura.classification.classifier import NearestAnchorClassifier
 from textura.extraction.extractor_agent import ExtractorAgent
 from textura.extraction.models import (  # Added EventV1, MysteryV1
     EventV1,
@@ -13,14 +15,12 @@ from textura.extraction.models import (  # Added EventV1, MysteryV1
 )
 from textura.ingestion.chunker import Chunker
 from textura.ingestion.embedder import Embedder
-from textura.ingestion.source_watcher import SourceWatcher
 from textura.ingestion.prefixer import Prefixer
-from textura.classification.classifier import NearestAnchorClassifier
+from textura.ingestion.source_watcher import SourceWatcher
 from textura.ingestion.vector_store import (
     FAISSVectorStore,  # Assuming FAISS for now
     get_vector_store,
 )
-from textura.agents.cluster_agent import ClusterAgent
 from textura.logging.metacog import Metacog
 from textura.logging.stats_collector import StatsCollector
 from textura.vault.timeline_builder import TimelineBuilder  # Added
@@ -121,7 +121,9 @@ def ingest(workspace: str, source: str, task_prime: str | None):
         )
 
         if source_path.is_file():
-            relative_file_path_str = str(source_path.relative_to(source_dir_for_watcher))
+            relative_file_path_str = str(
+                source_path.relative_to(source_dir_for_watcher)
+            )
             current_hash = watcher._file_hash(source_path)
             if watcher.ingested_files.get(relative_file_path_str) == current_hash:
                 click.echo(
@@ -159,13 +161,19 @@ def ingest(workspace: str, source: str, task_prime: str | None):
             if task_prime:
                 prefixer = Prefixer()
                 original_chunk_count = len(text_chunks)
-                primed_chunks = [prefixer.prime_text(chunk, task_prime) for chunk in text_chunks]
+                primed_chunks = [
+                    prefixer.prime_text(chunk, task_prime) for chunk in text_chunks
+                ]
                 # Filter out chunks that might have become empty if prime_text returned original on error AND original was empty
                 # Though prime_text currently returns original for empty input, this is a safeguard.
                 text_chunks = [chunk for chunk in primed_chunks if chunk]
                 if len(text_chunks) < original_chunk_count:
-                    click.echo(f"  - Warning: Some chunks were removed after priming, possibly due to empty results for '{task_prime}' scheme.")
-                click.echo(f"  - Primed {len(text_chunks)} chunk(s) for task: '{task_prime}'.")
+                    click.echo(
+                        f"  - Warning: Some chunks were removed after priming, possibly due to empty results for '{task_prime}' scheme."
+                    )
+                click.echo(
+                    f"  - Primed {len(text_chunks)} chunk(s) for task: '{task_prime}'."
+                )
 
             embeddings = asyncio.run(embedder.generate_embeddings(text_chunks))
             if not embeddings or len(embeddings) != len(text_chunks):
@@ -222,11 +230,29 @@ def ingest(workspace: str, source: str, task_prime: str | None):
     required=True,
     type=click.Path(exists=True),
 )
-@click.option("--linkage", default="average", show_default=True, help="Linkage method for clustering.")
-@click.option("--distance-threshold", type=float, default=None, help="Distance threshold for clustering.")
-@click.option("--n-clusters", type=int, default=None, help="Number of clusters to form.")
+@click.option(
+    "--linkage",
+    default="average",
+    show_default=True,
+    help="Linkage method for clustering.",
+)
+@click.option(
+    "--distance-threshold",
+    type=float,
+    default=None,
+    help="Distance threshold for clustering.",
+)
+@click.option(
+    "--n-clusters", type=int, default=None, help="Number of clusters to form."
+)
 @click.option("--stats", is_flag=True, help="Print clustering statistics.")
-def cluster(workspace: str, linkage: str, distance_threshold: float | None, n_clusters: int | None, stats: bool) -> None:
+def cluster(
+    workspace: str,
+    linkage: str,
+    distance_threshold: float | None,
+    n_clusters: int | None,
+    stats: bool,
+) -> None:
     """Cluster stored embeddings hierarchically."""
     workspace_path = Path(workspace).resolve()
     docs_path = workspace_path / "index" / "docs.jsonl"
@@ -242,7 +268,9 @@ def cluster(workspace: str, linkage: str, distance_threshold: float | None, n_cl
         click.echo("No embeddings found in vector store.", err=True)
         return
 
-    embeddings = [vector_store.index.reconstruct(i) for i in range(vector_store.index.ntotal)]
+    embeddings = [
+        vector_store.index.reconstruct(i) for i in range(vector_store.index.ntotal)
+    ]
 
     agent = ClusterAgent(embeddings)
     clusters = agent.hierarchical(
@@ -284,9 +312,13 @@ def cluster(workspace: str, linkage: str, distance_threshold: float | None, n_cl
                         err=True,
                     )
             if updated_doc_count > 0:
-                click.echo(f"Successfully updated metadata for {updated_doc_count} documents in docs.jsonl with their cluster IDs.")
+                click.echo(
+                    f"Successfully updated metadata for {updated_doc_count} documents in docs.jsonl with their cluster IDs."
+                )
             else:
-                click.echo("No documents were updated with cluster IDs. Check warnings if any.")
+                click.echo(
+                    "No documents were updated with cluster IDs. Check warnings if any."
+                )
         else:
             click.echo(
                 "Warning: Number of cluster labels does not match the number of embeddings in the index. Cannot update docs.jsonl.",
@@ -302,7 +334,7 @@ def cluster(workspace: str, linkage: str, distance_threshold: float | None, n_cl
         sizes = [len(v) for v in clusters.values()]
         click.echo(f"Clusters: {len(clusters)}")
         if sizes:
-            click.echo(f"Avg size: {sum(sizes)/len(sizes):.2f}")
+            click.echo(f"Avg size: {sum(sizes) / len(sizes):.2f}")
             click.echo(f"Max size: {max(sizes)}")
             click.echo(f"Min size: {min(sizes)}")
 
@@ -565,7 +597,9 @@ def classify(workspace: str, scheme: str, anchors_file: str):
     """Classifies documents in the workspace using a given scheme and anchor vectors."""
     workspace_path = Path(workspace).resolve()
     anchors_file_path = Path(anchors_file).resolve()
-    click.echo(f"Starting classification for workspace: {workspace_path} using scheme: '{scheme}'")
+    click.echo(
+        f"Starting classification for workspace: {workspace_path} using scheme: '{scheme}'"
+    )
     click.echo(f"Loading anchor vectors from: {anchors_file_path}")
 
     try:
@@ -574,76 +608,131 @@ def classify(workspace: str, scheme: str, anchors_file: str):
         classifier.load_anchors_from_file(anchors_file_path)
 
         if classifier.anchor_matrix is None or classifier.anchor_matrix.size == 0:
-            click.echo(f"Error: No anchor vectors loaded for scheme '{scheme}'. Please check the anchors file: {anchors_file_path}", err=True)
+            click.echo(
+                f"Error: No anchor vectors loaded for scheme '{scheme}'. Please check the anchors file: {anchors_file_path}",
+                err=True,
+            )
             return
 
         # Load vector store (FAISS specific for now)
         # TODO: Generalize for other vector stores if needed
         vector_store = FAISSVectorStore(workspace_path=str(workspace_path))
         if vector_store.index is None or vector_store.index.ntotal == 0:
-            click.echo("Error: Vector store is empty or not loaded. Run 'textura ingest' first.", err=True)
+            click.echo(
+                "Error: Vector store is empty or not loaded. Run 'textura ingest' first.",
+                err=True,
+            )
             return
 
         if not vector_store.documents:
-            click.echo("Error: No document metadata found in the vector store (docs.jsonl might be empty or missing).", err=True)
+            click.echo(
+                "Error: No document metadata found in the vector store (docs.jsonl might be empty or missing).",
+                err=True,
+            )
             return
 
-        click.echo(f"Found {vector_store.index.ntotal} embeddings and {len(vector_store.documents)} document metadata entries.")
+        click.echo(
+            f"Found {vector_store.index.ntotal} embeddings and {len(vector_store.documents)} document metadata entries."
+        )
 
         vault_writer = VaultWriter(workspace_path=str(workspace_path))
         updated_docs_count = 0
         updated_notes_count = 0
 
         for doc_idx, doc_metadata in enumerate(vector_store.documents):
-            click.echo(f"  Processing document {doc_idx + 1}/{len(vector_store.documents)}: ID {doc_metadata.get('id')} from {doc_metadata.get('source_file')}...")
+            click.echo(
+                f"  Processing document {doc_idx + 1}/{len(vector_store.documents)}: ID {doc_metadata.get('id')} from {doc_metadata.get('source_file')}..."
+            )
 
             embedding_index = doc_metadata.get("embedding_index")
-            if embedding_index is None or not (0 <= embedding_index < vector_store.index.ntotal):
-                click.echo(f"    Warning: Document ID {doc_metadata.get('id')} has invalid or missing 'embedding_index'. Skipping.", err=True)
+            if embedding_index is None or not (
+                0 <= embedding_index < vector_store.index.ntotal
+            ):
+                click.echo(
+                    f"    Warning: Document ID {doc_metadata.get('id')} has invalid or missing 'embedding_index'. Skipping.",
+                    err=True,
+                )
                 continue
 
             try:
                 embedding = vector_store.index.reconstruct(embedding_index)
             except Exception as e:
-                click.echo(f"    Warning: Could not reconstruct embedding for index {embedding_index} (Doc ID {doc_metadata.get('id')}). Error: {e}. Skipping.", err=True)
+                click.echo(
+                    f"    Warning: Could not reconstruct embedding for index {embedding_index} (Doc ID {doc_metadata.get('id')}). Error: {e}. Skipping.",
+                    err=True,
+                )
                 continue
 
             shelf_id, shelf_score = classifier.classify(embedding)
 
             if shelf_id is not None and shelf_score is not None:
-                click.echo(f"    Classified as: shelf_id='{shelf_id}', shelf_score={shelf_score:.4f}")
+                click.echo(
+                    f"    Classified as: shelf_id='{shelf_id}', shelf_score={shelf_score:.4f}"
+                )
 
                 # Update metadata in vector_store (docs.jsonl)
-                update_payload = {"shelf_id": shelf_id, "shelf_score": shelf_score, "classification_scheme": scheme}
+                update_payload = {
+                    "shelf_id": shelf_id,
+                    "shelf_score": shelf_score,
+                    "classification_scheme": scheme,
+                }
                 vector_store.update_metadata(doc_metadata.get("id"), update_payload)
-                updated_docs_count +=1
+                updated_docs_count += 1
 
-                note_file_id = doc_metadata.get("file_id") # This field needs to be populated by another process (e.g., weave)
+                note_file_id = doc_metadata.get(
+                    "file_id"
+                )  # This field needs to be populated by another process (e.g., weave)
 
                 if note_file_id:
                     possible_note_path = None
                     if note_file_id.startswith("event_"):
-                        possible_note_path = vault_writer.events_path / f"{note_file_id}.md"
+                        possible_note_path = (
+                            vault_writer.events_path / f"{note_file_id}.md"
+                        )
                     elif note_file_id.startswith("mystery_"):
-                        possible_note_path = vault_writer.mysteries_path / f"{note_file_id}.md"
+                        possible_note_path = (
+                            vault_writer.mysteries_path / f"{note_file_id}.md"
+                        )
 
                     if possible_note_path and possible_note_path.exists():
-                        note_metadata_update = {"shelf_id": shelf_id, "shelf_score": shelf_score, "classification_scheme": scheme}
-                        vault_writer.update_note_metadata(possible_note_path, note_metadata_update)
-                        click.echo(f"    Updated metadata for vault note: {possible_note_path.name}")
+                        note_metadata_update = {
+                            "shelf_id": shelf_id,
+                            "shelf_score": shelf_score,
+                            "classification_scheme": scheme,
+                        }
+                        vault_writer.update_note_metadata(
+                            possible_note_path, note_metadata_update
+                        )
+                        click.echo(
+                            f"    Updated metadata for vault note: {possible_note_path.name}"
+                        )
                         updated_notes_count += 1
                     elif note_file_id:
-                        click.echo(f"    Warning: Vault note for file_id '{note_file_id}' not found or type unknown. Skipping vault note update for this document.", err=True)
+                        click.echo(
+                            f"    Warning: Vault note for file_id '{note_file_id}' not found or type unknown. Skipping vault note update for this document.",
+                            err=True,
+                        )
                 else:
-                    click.echo(f"    Warning: 'file_id' not found in document metadata for Doc ID {doc_metadata.get('id')}. Skipping vault note update.", err=True)
+                    click.echo(
+                        f"    Warning: 'file_id' not found in document metadata for Doc ID {doc_metadata.get('id')}. Skipping vault note update.",
+                        err=True,
+                    )
 
-            elif shelf_id is None: # Only shelf_id being None is enough to indicate classification failure for this item
-                click.echo(f"    Warning: Could not classify document ID {doc_metadata.get('id')}. Classifier returned no result.", err=True)
-
+            elif (
+                shelf_id is None
+            ):  # Only shelf_id being None is enough to indicate classification failure for this item
+                click.echo(
+                    f"    Warning: Could not classify document ID {doc_metadata.get('id')}. Classifier returned no result.",
+                    err=True,
+                )
 
         click.echo(f"\nClassification complete for scheme '{scheme}'.")
-        click.echo(f"Updated metadata for {updated_docs_count} documents in the vector store.")
-        click.echo(f"Updated metadata for {updated_notes_count} Markdown notes in the vault.")
+        click.echo(
+            f"Updated metadata for {updated_docs_count} documents in the vector store."
+        )
+        click.echo(
+            f"Updated metadata for {updated_notes_count} Markdown notes in the vault."
+        )
 
         # Important: Save the changes made to docs.jsonl by FAISSVectorStore
         vector_store.save_documents()
@@ -656,6 +745,7 @@ def classify(workspace: str, scheme: str, anchors_file: str):
     except Exception as e:
         click.echo(f"An unexpected error occurred during classification: {e}", err=True)
         import traceback
+
         traceback.print_exc()
 
 

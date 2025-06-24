@@ -1,9 +1,9 @@
 from pathlib import Path
 
 from llama_index.core.readers.base import BaseReader
+from llama_index.core.schema import Document as LlamaDocument
 
 from textura.settings import settings
-from llama_index.core.schema import Document as LlamaDocument
 
 # It's good practice to centralize reader mapping if more types are added.
 READER_MAPPING: dict[str, BaseReader] = {}
@@ -30,7 +30,11 @@ class Chunker:
     Chunks documents using LlamaIndex readers based on file type.
     """
 
-    def __init__(self, default_chunk_size: int = settings.chunk_size, default_chunk_overlap: int = 20):
+    def __init__(
+        self,
+        default_chunk_size: int = settings.chunk_size,
+        default_chunk_overlap: int = 20,
+    ):
         """
         Initializes the Chunker.
 

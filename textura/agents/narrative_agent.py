@@ -13,13 +13,17 @@ from textura.extraction.models import EventV1
 class NarrativeAgent:
     """Generates the high level Narrative.md for a workspace."""
 
-    def __init__(self, workspace_path: str, llm_client: Callable[[str], str] | None = None) -> None:
+    def __init__(
+        self, workspace_path: str, llm_client: Callable[[str], str] | None = None
+    ) -> None:
         self.workspace_path = Path(workspace_path)
         self.vault_path = self.workspace_path / "vault"
         self.llm_client = llm_client or (lambda prompt: "")
 
     def _load_prompt_template(self) -> str:
-        prompt_path = Path(__file__).resolve().parents[1] / "_meta" / "prompts" / "narrative.yaml"
+        prompt_path = (
+            Path(__file__).resolve().parents[1] / "_meta" / "prompts" / "narrative.yaml"
+        )
         with open(prompt_path, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
         return data.get("prompt", "{events}\n{timelines}")

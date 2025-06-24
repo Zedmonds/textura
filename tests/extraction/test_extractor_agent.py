@@ -68,14 +68,17 @@ def test_extractor_agent_extracts_event(
 def test_extractor_agent_handles_validation_error(
     metacog_logger: Metacog, mock_llm: MockLLMService
 ):
-    """Test ExtractorAgent's handling of data that causes a Pydantic validation error."""
+    """
+    Test ExtractorAgent's handling of data that causes a Pydantic validation error.
+    """
     agent = ExtractorAgent(metacog_logger=metacog_logger, llm_client=mock_llm)
 
     chunk_text = "This data will be invalid."
     chunk_id = "test_chunk_002"
     source_file = "test_doc_invalid.txt"
 
-    # Configure mock LLM to return data missing a required field for EventV1 (description)
+    # Configure mock LLM to return data missing a required field for EventV1
+    # (description)
     mock_llm.set_response(
         chunk_text,
         {
@@ -117,10 +120,15 @@ def test_extractor_agent_handles_malformed_json(
     chunk_id = "test_chunk_003"
     source_file = "test_doc_malformed.txt"
 
+    # Intentionally malformed JSON
+    malformed_json_response = (
+        '{"extractions": [{"type": "event", "data": {"timestamp": "today", '
+        '"description": "System backup completed."}}'
+    )
     mock_llm.set_response(
         chunk_text,
-        '{"extractions": [{"type": "event", "data": {"timestamp": "today", "description": "System backup completed."}}',
-    )  # Intentionally malformed
+        malformed_json_response,
+    )
 
     extractions = agent.extract_from_chunk(chunk_text, chunk_id, source_file)
 

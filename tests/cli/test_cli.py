@@ -137,7 +137,8 @@ def test_cli_e2e_ingest_extract_weave(
 
     # --- Teardown Mock LLM ---
     # Restore the original mock_llm_client to avoid interference with other tests
-    # (though with pytest's test isolation, this might be overly cautious for module-level mocks)
+    # (though with pytest's test isolation, this might be overly cautious for
+    # module-level mocks)
     extractor_agent.mock_llm_client = _original_mock_llm_client
 
     print(

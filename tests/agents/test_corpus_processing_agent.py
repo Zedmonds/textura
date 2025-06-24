@@ -35,8 +35,8 @@ def mock_chunker(monkeypatch):
 def mock_embedder(monkeypatch):
     # Mock embeddings for chunks and task description
     # Ensure these embeddings have consistent dimensions (DUMMY_CHUNK_EMBEDDING_DIM)
-    # For simplicity, we'll make embeddings such that similarity can be easily predicted.
-    # e.g., higher dot product for more relevant chunks.
+    # For simplicity, we'll make embeddings such that similarity can be easily
+    # predicted. e.g., higher dot product for more relevant chunks.
     # Chunk embeddings:
     # "Doc1 chunk1 tech." (relevant)
     # "Doc1 chunk2 general." (less relevant)
@@ -156,12 +156,15 @@ def test_cosine_similarity():
     # Test with non-unit vectors
     vec4 = np.array([2, 0, 0])
     assert CorpusProcessingAgent._cosine_similarity(vec1, vec4) == pytest.approx(1.0)
-    # Test with zero vector (should handle, e.g. return 0 or raise error, current impl returns nan, then 0.0)
+    # Test with zero vector (should handle, e.g. return 0 or raise error,
+    # current impl returns nan, then 0.0)
     # Depending on strictness, this might need adjustment in _cosine_similarity
     # For now, as long as it doesn't crash and returns a float, it's a start.
-    # The mock embeddings are normalized, so this won't be an issue in filter_and_sort.
+    # The mock embeddings are normalized, so this won't be an issue in
+    # filter_and_sort.
     vec_zero = np.array([0, 0, 0])
-    # np.dot(vec1, vec_zero) / (np.linalg.norm(vec1) * np.linalg.norm(vec_zero)) -> nan
+    # np.dot(vec1, vec_zero) / (np.linalg.norm(vec1) * np.linalg.norm(vec_zero))
+    # -> nan
     # The _cosine_similarity handles division by zero by returning 0.0
     assert CorpusProcessingAgent._cosine_similarity(vec1, vec_zero) == pytest.approx(
         0.0
@@ -239,11 +242,12 @@ def test_filter_and_sort_corpus_with_filtering_and_token_limit(
     corpus_agent.load_corpus(dummy_doc_paths)
     corpus_agent.process_corpus_documents()  # Generates chunks and mock embeddings
 
-    # Relevance threshold will filter out "Doc2 chunk1 finance." (similarity 0.1 vs threshold 0.2)
+    # Relevance threshold will filter out "Doc2 chunk1 finance."
+    # (similarity 0.1 vs threshold 0.2)
     # max_tokens = 30
     # 1. "Doc2 chunk2 tech related." (sim ~0.9, tokens 15). current_tokens = 15.
     # 2. "Doc1 chunk1 tech." (sim ~0.8, tokens 10). current_tokens = 25.
-    # 3. "Default chunk for doc3.txt" (sim ~0.5, tokens 10). 25 + 10 > 30. This chunk is skipped.
+    # 3. "Default chunk for doc3.txt" (sim ~0.5, tokens 10). 25 + 10 > 30. Skip.
     # 4. "Doc1 chunk2 general." (sim ~0.3, tokens 4). 25 + 4 <= 30. current_tokens = 29
     # Result: ["Doc2 chunk2 tech related.", "Doc1 chunk1 tech.", "Doc1 chunk2 general."]
 
@@ -254,8 +258,9 @@ def test_filter_and_sort_corpus_with_filtering_and_token_limit(
     assert filtered_chunks == [
         "Doc2 chunk2 tech related.",
         "Doc1 chunk1 tech.",
-        # "Doc1 chunk2 general." is not included because "Default chunk for doc3.txt" (10 tokens)
-        # was considered before it (due to higher relevance), and adding "Default chunk for doc3.txt"
+        # "Doc1 chunk2 general." is not included because
+        # "Default chunk for doc3.txt" (10 tokens) was considered before it
+        # (due to higher relevance), and adding "Default chunk for doc3.txt"
         # would have exceeded max_tokens. The agent stops at that point.
     ]
 
@@ -275,7 +280,8 @@ def test_filter_and_sort_corpus_relevance_threshold(
     corpus_agent.load_corpus(dummy_doc_paths)
     corpus_agent.process_corpus_documents()
 
-    # "Doc2 chunk1 finance." has mock similarity around 0.1 (dot product with [1,0,0,0,0])
+    # "Doc2 chunk1 finance." has mock similarity around 0.1
+    # (dot product with [1,0,0,0,0])
     # "Doc1 chunk2 general." has mock similarity around 0.3
 
     # Threshold 0.35 should filter out finance and general
