@@ -17,18 +17,18 @@ Corpus Mode is a feature that allows the agent to process a large collection of 
 
 ## Use Cases
 
--   Analyzing large research paper collections.
--   Processing extensive legal document sets.
--   Extracting insights from large codebases.
--   Summarizing vast amounts of news articles or reports.
+- Analyzing large research paper collections.
+- Processing extensive legal document sets.
+- Extracting insights from large codebases.
+- Summarizing vast amounts of news articles or reports.
 
 ## Benefits
 
--   **Efficiency:** Reduces the amount of data that needs to be processed by the LLM, saving time and computational resources.
--   **Relevance:** Focuses the agent's attention on the most pertinent information for a given task.
--   **Scalability:** Enables the agent to handle very large corpora that would otherwise be too unwieldy.
+- **Efficiency:** Reduces the amount of data that needs to be processed by the LLM, saving time and computational resources.
+- **Relevance:** Focuses the agent's attention on the most pertinent information for a given task.
+- **Scalability:** Enables the agent to handle very large corpora that would otherwise be too unwieldy.
 
 ## Configuration
 
--   **Token Limit:** The maximum number of tokens the corpus should be reduced to (e.g., `CORPUS_MAX_TOKENS=100000`).
--   **Relevance Threshold:** The minimum similarity score for a document or chunk to be considered relevant.
+- **Token Limit:** The maximum number of tokens the corpus should be reduced to (e.g., `CORPUS_MAX_TOKENS=100000`).
+- **Relevance Threshold:** The minimum similarity score for a document or chunk to be considered relevant.

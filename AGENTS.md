@@ -8,12 +8,14 @@
    - Git
 
 2. **Clone the Repository**
+
    ```bash
    git clone https://github.com/yourusername/textura.git
    cd textura
    ```
 
 3. **Set Up Virtual Environment**
+
    ```bash
    uv venv
    source .venv/bin/activate  # On Windows: .venv\Scripts\activate
@@ -31,16 +33,19 @@
 Run these commands manually before committing changes:
 
 1. **Code Formatting with Black**
+
    ```bash
    uv run black .
    ```
 
 2. **Import Sorting with isort**
+
    ```bash
    uv run isort .
    ```
 
 3. **Linting with Ruff**
+
    ```bash
    uv run ruff check .
    ```
@@ -53,6 +58,7 @@ Run these commands manually before committing changes:
 ### Testing
 
 1. **Run Tests**
+
    ```bash
    uv run pytest
    ```
@@ -66,6 +72,7 @@ Run these commands manually before committing changes:
 
 1. **Run All Checks**
    Ensure all the following commands complete successfully:
+
    ```bash
    uv run black .
    uv run isort .
@@ -80,14 +87,15 @@ Run these commands manually before committing changes:
 
 3. **Commit Message Guidelines**
    Follow [Conventional Commits](https://www.conventionalcommits.org/) specification:
+
    ```
    type(scope): short description
-   
+
    Detailed description if needed
-   
+
    Closes #123
    ```
-   
+
    Common types:
    - `feat`: New feature
    - `fix`: Bug fix
@@ -111,16 +119,18 @@ Run these commands manually before committing changes:
 
 3. **Testing**
    Include the output of the following commands in your PR description:
+
    ```bash
    uv run ruff check .
    uv run pytest -v
    ```
-   
+
    If any command fails due to environment issues, note the failure in the **Testing** section rather than omitting it.
 
 ## Getting Help
 
 If you encounter any issues:
+
 1. Check the project's [README.md](README.md) for additional setup instructions
 2. Search the [issue tracker](https://github.com/yourusername/textura/issues) for similar issues
 3. Open a new issue if needed

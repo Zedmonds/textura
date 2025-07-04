@@ -22,28 +22,28 @@ Today's researchers face a paradox: abundant information, but a severe bottlenec
 
 ## ✨ How Textura Transforms Your Documents
 
-*(This is where we highlight the core differentiators: Narrative, Mystery, Metacognition. Explain them simply but powerfully.)*
+_(This is where we highlight the core differentiators: Narrative, Mystery, Metacognition. Explain them simply but powerfully.)_
 
 Textura uniquely combines the power of AI with the transparency of a personal knowledge management system. It's not just a note-taker; it's a **metacognitive agent** that:
 
-*   **Weaves a Narrative:** Automatically structures your corpus into a chronological story, organized by year and month notes, with an overarching `Narrative.md` entry point.
-*   **Hunts for Mysteries:** Identifies unanswered questions and ambiguities within your documents, flagging them as `Mystery` notes. On subsequent runs, Textura actively searches for clues, helping you pinpoint knowledge gaps.
-*   **Explains Itself (Metacognition):** Generates a `_Meta/` folder, documenting its own architecture, prompt history, and decision-making process. This provides unprecedented transparency, allowing you to audit and trust the AI's work.
-*   **Obsidian-Native Output:** Produces clean, interlinked Markdown notes, ready to be opened directly in Obsidian with zero special plugins.
+- **Weaves a Narrative:** Automatically structures your corpus into a chronological story, organized by year and month notes, with an overarching `Narrative.md` entry point.
+- **Hunts for Mysteries:** Identifies unanswered questions and ambiguities within your documents, flagging them as `Mystery` notes. On subsequent runs, Textura actively searches for clues, helping you pinpoint knowledge gaps.
+- **Explains Itself (Metacognition):** Generates a `_Meta/` folder, documenting its own architecture, prompt history, and decision-making process. This provides unprecedented transparency, allowing you to audit and trust the AI's work.
+- **Obsidian-Native Output:** Produces clean, interlinked Markdown notes, ready to be opened directly in Obsidian with zero special plugins.
 
 ---
 
 ## 🚀 Key Features
 
-*   **Narrative Generation:** Chronological stories directly from your documents.
-*   **Mystery Detection & Investigation:** Turns unknowns into active research prompts.
-*   **Self-Documenting Agent (`_Meta/`):** Understand Textura's reasoning and evolution.
-*   **Atomic Note Creation:** Extracts key facts and ideas into individual, linked Markdown notes.
-*   **Temporal Organization:** Auto-generates Year and Month notes, acting as living timelines.
-*   **Automated Linking:** Intelligent bidirectional linking (`[[wikilinks]]`) between notes.
-*   **Human-Override Friendly:** Preserves your manual edits in auto-generated notes.
-*   **Incremental Processing:** Efficiently processes only new or changed files on subsequent runs.
-*   **Local-First & Private:** Your data stays on your machine unless you explicitly configure remote LLM APIs.
+- **Narrative Generation:** Chronological stories directly from your documents.
+- **Mystery Detection & Investigation:** Turns unknowns into active research prompts.
+- **Self-Documenting Agent (`_Meta/`):** Understand Textura's reasoning and evolution.
+- **Atomic Note Creation:** Extracts key facts and ideas into individual, linked Markdown notes.
+- **Temporal Organization:** Auto-generates Year and Month notes, acting as living timelines.
+- **Automated Linking:** Intelligent bidirectional linking (`[[wikilinks]]`) between notes.
+- **Human-Override Friendly:** Preserves your manual edits in auto-generated notes.
+- **Incremental Processing:** Efficiently processes only new or changed files on subsequent runs.
+- **Local-First & Private:** Your data stays on your machine unless you explicitly configure remote LLM APIs.
 
 ---
 
@@ -54,11 +54,13 @@ Textura uniquely combines the power of AI with the transparency of a personal kn
 Ingests data from a source into the Textura workspace.
 
 **Options:**
-*   `--workspace <path>`: Path to the Textura workspace (default: `textura_workspace`).
-*   `--source <path>`: Path to the source data directory or a single file to ingest (required).
-*   `--task-prime <scheme>`: (Optional) Primes text chunks for a specific classification task before embedding. Use the desired scheme name (e.g., 'dewey', 'lcc'). This helps create task-aware embeddings.
+
+- `--workspace <path>`: Path to the Textura workspace (default: `textura_workspace`).
+- `--source <path>`: Path to the source data directory or a single file to ingest (required).
+- `--task-prime <scheme>`: (Optional) Primes text chunks for a specific classification task before embedding. Use the desired scheme name (e.g., 'dewey', 'lcc'). This helps create task-aware embeddings.
 
 **Example:**
+
 ```bash
 textura --workspace my_proj ingest --source ./my_documents --task-prime dewey
 ```
@@ -68,11 +70,13 @@ textura --workspace my_proj ingest --source ./my_documents --task-prime dewey
 Classifies documents within the workspace using a specified scheme and anchor vectors. This command updates document metadata with classification results (`shelf_id`, `shelf_score`) and can also update linked Markdown notes in the vault.
 
 **Options:**
-*   `--workspace <path>`: Path to the Textura workspace (default: `textura_workspace`, required).
-*   `--scheme <scheme>`: The classification scheme to use (e.g., 'dewey', 'lcc', required). This scheme should correspond to the task priming used during ingest if applicable, and the provided anchors file.
-*   `--anchors-file <path>`: Path to a JSON file containing the anchor vectors for the specified scheme (required). The JSON file should be a dictionary where keys are anchor labels (shelf_ids) and values are the vector embeddings.
+
+- `--workspace <path>`: Path to the Textura workspace (default: `textura_workspace`, required).
+- `--scheme <scheme>`: The classification scheme to use (e.g., 'dewey', 'lcc', required). This scheme should correspond to the task priming used during ingest if applicable, and the provided anchors file.
+- `--anchors-file <path>`: Path to a JSON file containing the anchor vectors for the specified scheme (required). The JSON file should be a dictionary where keys are anchor labels (shelf_ids) and values are the vector embeddings.
 
 **Example:**
+
 ```bash
 textura --workspace my_proj classify --scheme dewey --anchors-file ./config/dewey_anchors.json
 ```
@@ -85,13 +89,14 @@ This section outlines how to get the very first version of Textura up and runnin
 
 ### Prerequisites
 
-*   Python 3.12+
-*   A Google Cloud Project with the Gemini API enabled (for LLM access). You will need `GOOGLE_APPLICATION_CREDENTIALS` or a direct API key.
-*   Obsidian (optional, but recommended to view the output).
+- Python 3.12+
+- A Google Cloud Project with the Gemini API enabled (for LLM access). You will need `GOOGLE_APPLICATION_CREDENTIALS` or a direct API key.
+- Obsidian (optional, but recommended to view the output).
 
 ## 🚀 Installation
 
 ### Prerequisites
+
 - Python 3.12+
 - [uv](https://github.com/astral-sh/uv) (recommended) or pip
 - Git
@@ -99,20 +104,22 @@ This section outlines how to get the very first version of Textura up and runnin
 ### Quick Start with uv
 
 1. **Install uv** (if you haven't already):
+
    ```bash
    curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
 
 2. **Clone and set up the project**:
+
    ```bash
    # Clone the repository
    git clone https://github.com/franklinbaldo/textura.git
    cd textura
-   
+
    # Create and activate a virtual environment
    uv venv
    source .venv/bin/activate  # On Windows: `.venv\Scripts\activate`
-   
+
    # Install the package in development mode with all dependencies
    uv sync
    uv pip install -e .
@@ -159,11 +166,13 @@ bump2version major
 ### Setting Up Development Environment
 
 1. **Install development dependencies**:
+
    ```bash
    uv pip install -e ".[dev]"
    ```
 
 2. **Run tests**:
+
    ```bash
    uv run pytest
    ```
@@ -226,7 +235,6 @@ uv python install 3.12
 uv python pin 3.12
 ```
 
-
 ### Updating uv
 
 ```bash
@@ -269,7 +277,7 @@ uv self update
 5.  **Explore in Obsidian:**
     Open the `./my_textura_project/vault/` folder as a new vault in Obsidian!
 
-4.  **(Optional) Classify Documents:**
+6.  **(Optional) Classify Documents:**
     If you have defined anchor vectors for a classification scheme, you can classify the ingested documents.
 
     ```bash
@@ -304,16 +312,16 @@ remains the primary LLM interface.
 Textura uses environment variables for configuration. Copy `.env.example` to
 `.env` and fill in your API keys and desired settings to get started quickly.
 
-| Environment Variable | Default | Description |
-| :------------------- | :------ | :---------- |
-| `TEXTURA_LLM_MODEL`  | `gemini-1.5-pro` | The LLM model to use. |
-| `TEXTURA_EMBEDDER_PROVIDER` | `gemini` | The embedding provider to use. Options: `local` (SentenceTransformer), `openai`, `gemini`. |
-| `TEXTURA_EMBED_MODEL` | `gemini-embedding-exp-03-07` | The embedding model to use. If `TEXTURA_EMBEDDER_PROVIDER=local`, this can be any SentenceTransformer model name. For `openai` or `gemini` providers, specify the respective API model name (e.g., `text-embedding-3-small` for OpenAI). |
-| `OPENAI_API_KEY`     |         | Your OpenAI API key. Required if `TEXTURA_EMBEDDER_PROVIDER` is `openai`. |
-| `GEMINI_API_KEY`       |         | Your Gemini API key. Required if `TEXTURA_EMBEDDER_PROVIDER` is `gemini`. |
-| `TEXTURA_VECTOR_BACKEND` | `milvus` | The vector store backend (`milvus` or `faiss`). |
-| `TEXTURA_CHUNK_SIZE` | `1024` | Max token count for text chunks. |
-| `TEXTURA_CHUNK_OVERLAP` | `128` | Overlap in tokens between chunks. |
+| Environment Variable        | Default                      | Description                                                                                                                                                                                                                              |
+| :-------------------------- | :--------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TEXTURA_LLM_MODEL`         | `gemini-1.5-pro`             | The LLM model to use.                                                                                                                                                                                                                    |
+| `TEXTURA_EMBEDDER_PROVIDER` | `gemini`                     | The embedding provider to use. Options: `local` (SentenceTransformer), `openai`, `gemini`.                                                                                                                                               |
+| `TEXTURA_EMBED_MODEL`       | `gemini-embedding-exp-03-07` | The embedding model to use. If `TEXTURA_EMBEDDER_PROVIDER=local`, this can be any SentenceTransformer model name. For `openai` or `gemini` providers, specify the respective API model name (e.g., `text-embedding-3-small` for OpenAI). |
+| `OPENAI_API_KEY`            |                              | Your OpenAI API key. Required if `TEXTURA_EMBEDDER_PROVIDER` is `openai`.                                                                                                                                                                |
+| `GEMINI_API_KEY`            |                              | Your Gemini API key. Required if `TEXTURA_EMBEDDER_PROVIDER` is `gemini`.                                                                                                                                                                |
+| `TEXTURA_VECTOR_BACKEND`    | `milvus`                     | The vector store backend (`milvus` or `faiss`).                                                                                                                                                                                          |
+| `TEXTURA_CHUNK_SIZE`        | `1024`                       | Max token count for text chunks.                                                                                                                                                                                                         |
+| `TEXTURA_CHUNK_OVERLAP`     | `128`                        | Overlap in tokens between chunks.                                                                                                                                                                                                        |
 
 Gemini is free for generating embeddings. A basic example using the Google SDK:
 
@@ -344,9 +352,9 @@ missing.
 
 Textura is in its early stages. We have an ambitious roadmap towards a v1.0 release.
 
-*   **Phase 1 (PoC):** Core ingestion, basic extraction, and narrative generation.
-*   **Phase 2 (MVP):** Full Mystery workflow, improved metacognition, and human-override detection.
-*   **Phase 3 (Alpha):** Enhanced PDF handling, more robust error recovery, and community feedback integration.
+- **Phase 1 (PoC):** Core ingestion, basic extraction, and narrative generation.
+- **Phase 2 (MVP):** Full Mystery workflow, improved metacognition, and human-override detection.
+- **Phase 3 (Alpha):** Enhanced PDF handling, more robust error recovery, and community feedback integration.
 
 We welcome contributions! Please see our [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines, and check our [Issues](https://github.com/franklinbaldo/textura/issues) for open tasks.
 
@@ -366,6 +374,5 @@ Textura is released under the [MIT License](LICENSE).
 
 ## 🙏 Acknowledgements
 
-*   Leverages [Obsidian](https://obsidian.md/) for knowledge visualization
-*   Inspired by the incredible work in LLMs and PKM communities
-
+- Leverages [Obsidian](https://obsidian.md/) for knowledge visualization
+- Inspired by the incredible work in LLMs and PKM communities

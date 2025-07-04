@@ -7,6 +7,7 @@ This document tracks the development progress for Textura, from the initial Proo
 ### Definition of Done
 
 A successful PoC will demonstrate the core pipeline by processing a folder of documents to produce:
+
 - [ ] `Narrative.md` (≥ 500 words of synthesized text)
 - [ ] `_Timelines/YYYY/MM.md` (at least one timeline note with event links)
 - [ ] `_Mysteries/` (at least three mystery notes with backlinks)
@@ -20,6 +21,7 @@ A successful PoC will demonstrate the core pipeline by processing a folder of do
 ### Backlog (Prioritized)
 
 #### Core Infrastructure
+
 - [ ] **CLI Implementation**
   - [ ] Set up `click` commands for `init`, `ingest`, `extract`, `weave`
   - [ ] Implement `--workspace` and `--source` arguments
@@ -32,6 +34,7 @@ A successful PoC will demonstrate the core pipeline by processing a folder of do
   - [ ] Stale data cleanup (BR-003)
 
 #### Core Features
+
 - [ ] **Extractor Agent**
   - [ ] Pydantic models for Events, Mysteries
   - [ ] Schema-first extraction prompt
@@ -55,7 +58,7 @@ A successful PoC will demonstrate the core pipeline by processing a folder of do
 
 ### In Progress
 
-*No active tasks currently in progress.*
+_No active tasks currently in progress._
 
 ### Recently Completed
 
@@ -68,6 +71,7 @@ A successful PoC will demonstrate the core pipeline by processing a folder of do
 ## Future Sprints
 
 ### Post-PoC Features
+
 - [ ] **Enhanced Narrative Generation**
   - [ ] Multi-document summarization
   - [ ] Temporal narrative flow
@@ -82,14 +86,15 @@ A successful PoC will demonstrate the core pipeline by processing a folder of do
   - [ ] Ollama integration
   - [ ] Quantized model support
   - [ ] GPU acceleration
-    -   Implement a more sophisticated caching layer for LLM calls (e.g., using Redis or a local SQLite DB).
-    -   Parallelize the chunking and embedding processes.
-*   **[FEATURE] Pluggable Architecture:**
-    -   Refactor core components (`Reader`, `Embedder`, `VectorStore`) to use formal plugin base classes.
-*   **[FEATURE] GUI / Obsidian Plugin:**
-    -   A simple status panel inside Obsidian to show Textura's last run, stats, and a "Re-weave" button.
-*   **[FEATURE] Web Content Ingestion:**
-    -   Add a `textura ingest --url <URL>` command to process web pages.
+    - Implement a more sophisticated caching layer for LLM calls (e.g., using Redis or a local SQLite DB).
+    - Parallelize the chunking and embedding processes.
+
+* **[FEATURE] Pluggable Architecture:**
+  - Refactor core components (`Reader`, `Embedder`, `VectorStore`) to use formal plugin base classes.
+* **[FEATURE] GUI / Obsidian Plugin:**
+  - A simple status panel inside Obsidian to show Textura's last run, stats, and a "Re-weave" button.
+* **[FEATURE] Web Content Ingestion:**
+  - Add a `textura ingest --url <URL>` command to process web pages.
 
 ---
 

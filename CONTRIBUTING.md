@@ -23,6 +23,7 @@ This project and everyone participating in it is governed by our [Code of Conduc
 1. **Fork the repository**
    - Click the "Fork" button in the top-right corner of the repository page
    - Clone your forked repository to your local machine
+
    ```bash
    git clone https://github.com/your-username/textura.git
    cd textura
@@ -44,6 +45,7 @@ This project and everyone participating in it is governed by our [Code of Conduc
 ## Development Workflow
 
 1. **Create a new branch**
+
    ```bash
    git checkout -b feature/your-feature-name  # or bugfix/your-bugfix-name
    ```
@@ -54,10 +56,11 @@ This project and everyone participating in it is governed by our [Code of Conduc
    - Update documentation as needed
 
 3. **Run tests and linters**
+
    ```bash
    # Run tests
    uv run pytest
-   
+
    # Run linters
    uv run black .
    uv run isort .
@@ -69,13 +72,14 @@ This project and everyone participating in it is governed by our [Code of Conduc
    - Follow the [Conventional Commits](https://www.conventionalcommits.org/) specification
    - Write clear, concise commit messages
    - Example:
+
      ```
      feat: add new document processing feature
-     
+
      - Implemented new processor for markdown files
      - Added tests for the new processor
      - Updated documentation
-     
+
      Closes #123
      ```
 
@@ -139,6 +143,7 @@ This project follows the [Contributor Covenant](https://www.contributor-covenant
 ## Getting Help
 
 If you need help or have questions:
+
 1. Check the [documentation](README.md)
 2. Search the [issue tracker](https://github.com/yourusername/textura/issues)
 3. Open a new issue if your question hasn't been answered
